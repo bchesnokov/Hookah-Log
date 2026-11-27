@@ -1,4 +1,12 @@
 window.renderInventoryTab = function (container) {
+	    const getProfile = window.getTasteProfile || function (taste) {
+        const t = (taste || '').toLowerCase();
+        if (/(mint|ice|supernova|frost|arctic|moroz|мят|лед|холод|хвоя|пихта|needls|experimint)/.test(t)) return 'fresh';
+        if (/(lemon|lime|grapefruit|orange|sour|pomelo|pineapple|kiwi|passion|maracuja|currant|лимон|лайм|грейп|ананас|киви|маракуй|смородин)/.test(t)) return 'sour';
+        if (/(vanilla|cream|caramel|chocolate|waffle|cheesecake|cookie|pie|cola|tea|coffee|bacon|corn|ваниль|крем|карамел|шоколад|вафл|чизкейк|пирог|кола|чай|кофе)/.test(t)) return 'dessert';
+        return 'sweet';
+		};
+
     let statusFilter = 'Все';
 
     container.innerHTML =
@@ -106,66 +114,180 @@ window.renderInventoryTab = function (container) {
     });
 
     // Кнопка «Что забить сейчас?»
-    document.getElementById('btn-what-to-smoke').addEventListener('click', () => {
-        if (!recBox.classList.contains('hidden')) {
-            recBox.classList.add('hidden');
-            return;
-        }
+    function buildUserPreferences(journal) {
+        const banned = new Set();
+        const tasteScore = {};
+        const brandScore = {};
+        const profileScore = { fresh: 0, sour: 0, dessert: 0, sweet: 0 };
 
+        (journal || []).forEach(entry => {
+            const rating = entry.ratings ? entry.ratings.overall : 3;
+            const isBad = rating <= 2 || entry.verdict === 'Бан' || entry.verdict === 'В бан';
+            const isGood = rating >= 4 && !isBad;
+
+            (entry.mix || []).forEach(m => {
+                const key = m.brand.toLowerCase() + ':' + m.taste.toLowerCase();
+                if (isBad) {
+                    banned.add(key);
+                    brandScore[m.brand] = (brandScore[m.brand] || 0) - 2;
+                } else if (isGood) {
+                    const bonus = rating === 5 ? 4 : 2;
+                    tasteScore[key] = (tasteScore[key] || 0) + bonus;
+                    brandScore[m.brand] = (brandScore[m.brand] || 0) + (bonus * 0.5);
+                    const prof = window.getTasteProfile ? window.getTasteProfile(m.taste) : 'sweet';
+                    profileScore[prof] = (profileScore[prof] || 0) + 1;
+                }
+            });
+        });
+
+        return { banned, tasteScore, brandScore, profileScore };
+    }
+
+    function generateSmartMixes(available, journal) {
+        const prefs = buildUserPreferences(journal);
+
+        // Исключаем вкусы из бана (если после фильтра остаётся хотя бы 2 банки)
+        const cleanPool = available.filter(item => {
+            const key = item.brand.toLowerCase() + ':' + item.taste.toLowerCase();
+            return !prefs.banned.has(key);
+        });
+        const pool = cleanPool.length >= 2 ? cleanPool : available;
+        if (pool.length < 2) return [];
+
+        // Рассчитываем персональный вес каждой банки на основе оценок
+        const weightedPool = pool.map(item => {
+            const key = item.brand.toLowerCase() + ':' + item.taste.toLowerCase();
+            const prof = window.getTasteProfile ? window.getTasteProfile(item.taste) : 'sweet';
+            let weight = 1;
+            weight += prefs.tasteScore[key] || 0;
+            weight += Math.max(0, prefs.brandScore[item.brand] || 0);
+            weight += prefs.profileScore[prof] || 0;
+            if (item.status === 'Мало') weight += 1.5;
+            return { item, weight: Math.max(0.5, weight) };
+        });
+
+        const results = [];
+        const usedSignatures = new Set();
+
+        for (let attempt = 0; attempt < 35 && results.length < 3; attempt++) {
+            // Взвешенная случайная сортировка: любимые вкусы чаще вверху
+            const sorted = [...weightedPool]
+                .sort((a, b) => (Math.random() * b.weight) - (Math.random() * a.weight))
+                .map(x => x.item);
+
+            const fresh = sorted.find(x => getProfile(x.taste) == 'fresh');
+            const nonFresh = sorted.filter(x => getProfile(x.taste) !== 'fresh');
+            if (nonFresh.length === 0) break;
+
+            const base = nonFresh.at(0);
+            const second = nonFresh.at(1) || fresh;
+            if (!second || (base.brand === second.brand && base.taste === second.taste)) continue;
+
+            const mix = [];
+            if (fresh && nonFresh.length >= 2 && Math.random() > 0.35) {
+                mix.push({ brand: base.brand, taste: base.taste, percent: 55 });
+                mix.push({ brand: nonFresh.at(1).brand, taste: nonFresh.at(1).taste, percent: 30 });
+                mix.push({ brand: fresh.brand, taste: fresh.taste, percent: 15 });
+            } else if (getProfile(second.taste) === 'fresh') {
+                mix.push({ brand: base.brand, taste: base.taste, percent: 85 });
+                mix.push({ brand: second.brand, taste: second.taste, percent: 15 });
+            } else {
+                mix.push({ brand: base.brand, taste: base.taste, percent: 60 });
+                mix.push({ brand: second.brand, taste: second.taste, percent: 40 });
+            }
+
+            const sig = mix.map(m => m.brand + ':' + m.taste).sort().join('|');
+            if (!usedSignatures.has(sig)) {
+                usedSignatures.add(sig);
+                results.push({ tag: '✨ Под твой вкус', mix });
+            }
+        }
+        return results;
+    }
+
+    document.getElementById('btn-what-to-smoke').addEventListener('click', () => {
         const db = window.StorageAPI.load();
         const available = db.inventory.filter(i => i.status === 'Много' || i.status === 'Мало');
 
-        const matches = db.journal.filter(entry => {
-            const goodRating = entry.ratings && entry.ratings.overall >= 4;
-            const notBanned = entry.verdict !== 'Бан' && entry.verdict !== 'В бан';
-            if (!goodRating || !notBanned || !entry.mix || entry.mix.length === 0) return false;
-
-            return entry.mix.every(m =>
-                available.some(a =>
-                    a.brand.toLowerCase() === m.brand.toLowerCase() &&
-                    a.taste.toLowerCase() === m.taste.toLowerCase()
-                )
-            );
-        });
-
-        recBox.classList.remove('hidden');
-        if (matches.length === 0) {
+        if (available.length < 2) {
+            recBox.classList.remove('hidden');
             recBox.innerHTML =
                 '<div class="card" style="border-color:rgba(245,158,11,0.4);">' +
-                    '<div class="flex items-center justify-between mb-2">' +
-                        '<strong style="color:#F59E0B;">Подходящих рецептов пока нет</strong>' +
+                    '<div class="flex items-center justify-between mb-1">' +
+                        '<strong style="color:#F59E0B;">Мало табака на полке</strong>' +
                         '<button type="button" id="close-rec" style="background:transparent;color:#94a3b8;padding:2px 6px;">✕</button>' +
                     '</div>' +
-                    '<p style="margin:0;font-size:13px;color:#cbd5e1;">Проверь, все ли банки дома отмечены как «Много» или «Мало», и есть ли в Журнале рецепты с оценкой 4–5★.</p>' +
+                    '<p style="margin:0;font-size:13px;color:#cbd5e1;">Добавь минимум 2 банки со статусом «Много» или «Мало», чтобы собрать микс.</p>' +
                 '</div>';
-        } else {
-            const cardsHtml = matches.map(m => {
-                const comp = m.mix.map(x => x.brand + ' ' + x.taste + ' (' + x.percent + '%)').join(' + ');
-                const s = m.setup || {};
-                return (
-                    '<div style="background:#0B0F19;border:1px solid #334155;border-radius:12px;padding:10px;margin-top:8px;">' +
-                        '<div class="flex items-center justify-between mb-1">' +
-                            '<strong style="color:#F59E0B;font-size:14px;">★ ' + m.ratings.overall + '/5 • ' + m.verdict + '</strong>' +
-                            '<span style="font-size:11px;color:#94a3b8;">' + (s.bowl || '') + ' / ' + (s.coals || '') + '</span>' +
-                        '</div>' +
-                        '<div style="font-size:13px;color:#f8fafc;font-weight:600;">' + comp + '</div>' +
-                        (m.note ? '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">💬 ' + m.note + '</div>' : '') +
-                    '</div>'
-                );
-            }).join('');
-
-            recBox.innerHTML =
-                '<div class="card" style="border-color:#F59E0B;">' +
-                    '<div class="flex items-center justify-between">' +
-                        '<strong style="color:#F59E0B;font-size:15px;">🔥 Можно забить прямо сейчас (' + matches.length + '):</strong>' +
-                        '<button type="button" id="close-rec" style="background:transparent;color:#94a3b8;padding:2px 6px;">✕</button>' +
-                    '</div>' +
-                    cardsHtml +
-                '</div>';
+            document.getElementById('close-rec').addEventListener('click', () => recBox.classList.add('hidden'));
+            return;
         }
 
-        const closeBtn = document.getElementById('close-rec');
-        if (closeBtn) closeBtn.addEventListener('click', () => recBox.classList.add('hidden'));
+        // 1. Ищем точные совпадения топовых миксов из Журнала
+        const journalHits = db.journal
+            .filter(entry => {
+                const good = entry.ratings && entry.ratings.overall >= 4;
+                const notBan = entry.verdict !== 'Бан' && entry.verdict !== 'В бан';
+                if (!good || !notBan || !entry.mix || entry.mix.length === 0) return false;
+                return entry.mix.every(m =>
+                    available.some(a => a.brand.toLowerCase() === m.brand.toLowerCase() && a.taste.toLowerCase() === m.taste.toLowerCase())
+                );
+            })
+            .slice(0, 2)
+            .map(entry => ({
+                tag: '★ Проверенный хит (' + entry.ratings.overall + '/5)',
+                mix: entry.mix,
+                setup: entry.setup
+            }));
+
+        // 2. Генерируем персональные миксы на основе оценок
+        const generated = generateSmartMixes(available, db.journal);
+        const allSuggestions = [...journalHits, ...generated];
+
+        recBox.classList.remove('hidden');
+        const cardsHtml = allSuggestions.map((item, idx) => {
+            const comp = item.mix.map(x => x.brand + ' <strong>' + x.taste + '</strong> (' + x.percent + '%)').join(' + ');
+            return (
+                '<div style="background:#0B0F19;border:1px solid #334155;border-radius:12px;padding:10px;margin-top:8px;">' +
+                    '<div style="font-size:11px;font-weight:700;color:#F59E0B;margin-bottom:4px;">' + item.tag + '</div>' +
+                    '<div style="font-size:13px;color:#f8fafc;line-height:1.4;margin-bottom:8px;">' + comp + '</div>' +
+                    '<button type="button" class="apply-rec-btn w-full" data-idx="' + idx + '" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:7px;font-size:12px;">' +
+                        '💨 Забить этот микс' +
+                    '</button>' +
+                '</div>'
+            );
+        }).join('');
+
+        recBox.innerHTML =
+            '<div class="card" style="border-color:#F59E0B;">' +
+                '<div class="flex items-center justify-between mb-1">' +
+                    '<strong style="color:#F59E0B;font-size:15px;">💡 Рекомендации для тебя:</strong>' +
+                    '<div class="flex items-center gap-2">' +
+                        '<button type="button" id="reroll-rec" style="background:#1e293b;color:#F59E0B;padding:3px 8px;font-size:11px;border-radius:8px;">🔄 Ещё</button>' +
+                        '<button type="button" id="close-rec" style="background:transparent;color:#94a3b8;padding:2px 6px;">✕</button>' +
+                    '</div>' +
+                '</div>' +
+                cardsHtml +
+            '</div>';
+
+        recBox.querySelectorAll('.apply-rec-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosen = allSuggestions.at(parseInt(btn.dataset.idx, 10));
+                if (chosen) {
+                    window.StorageAPI.setDraftMix({ mix: chosen.mix, setup: chosen.setup });
+                    window.UI.toast('Рецепт загружен в Конструктор');
+                    const constructorBtn = document.querySelector('.tab[data-tab="constructor"]');
+                    if (constructorBtn) constructorBtn.click();
+                }
+            });
+        });
+
+        document.getElementById('reroll-rec').addEventListener('click', () => {
+            document.getElementById('btn-what-to-smoke').click();
+        });
+        document.getElementById('close-rec').addEventListener('click', () => {
+            recBox.classList.add('hidden');
+        });
     });
 
     // Фильтры по статусу

@@ -1,9 +1,8 @@
 window.renderConstructorTab = function (container) {
     const db = window.StorageAPI.load();
-
+    const draft = window.StorageAPI.consumeDraftMix();
     const garageHookahs = (db.garage.hookahs || []).map(h => h.name);
     const allHookahs = [...new Set([...garageHookahs, ...window.DEFAULT_SETUP.hookahs])];
-
     const garageBowls = (db.garage.bowls || []).map(b => b.name);
     const allBowls = [...new Set([...garageBowls, ...window.DEFAULT_SETUP.bowls])];
 
@@ -278,5 +277,54 @@ window.renderConstructorTab = function (container) {
         window.renderConstructorTab(container);
     });
 
-    addMixRow(100, true);
+    if (draft && Array.isArray(draft.mix) && draft.mix.length > 0) {
+        draft.mix.forEach((item, idx) => {
+            addMixRow(item.percent || 50, idx === 0);
+            const rows = mixContainer.querySelectorAll('.mix-item');
+            const lastRow = rows[rows.length - 1];
+            const brandSel = lastRow.querySelector('.mix-brand');
+            const tasteSel = lastRow.querySelector('.mix-taste');
+            const customInp = lastRow.querySelector('.mix-custom');
+
+            if (!window.TOBACCO_CATALOG[item.brand]) {
+                const opt = document.createElement('option');
+                opt.value = item.brand;
+                opt.textContent = item.brand;
+                brandSel.appendChild(opt);
+            }
+            brandSel.value = item.brand;
+            brandSel.dispatchEvent(new Event('change'));
+
+            const catalogTastes = window.TOBACCO_CATALOG[item.brand] || [];
+            if (catalogTastes.includes(item.taste)) {
+                tasteSel.value = item.taste;
+            } else {
+                tasteSel.value = 'custom_input';
+                tasteSel.dispatchEvent(new Event('change'));
+                customInp.value = item.taste;
+            }
+        });
+
+        if (draft.setup) {
+            const setSelectVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (!el || !val) return;
+                if (!Array.from(el.options).some(o => o.value === val)) {
+                    const opt = document.createElement('option');
+                    opt.value = val;
+                    opt.textContent = val;
+                    el.appendChild(opt);
+                }
+                el.value = val;
+            };
+            setSelectVal('setup-hookah', draft.setup.hookah);
+            setSelectVal('setup-bowl', draft.setup.bowl);
+            setSelectVal('setup-packing', draft.setup.packing);
+            setSelectVal('setup-heat', draft.setup.heat);
+            setSelectVal('setup-coals', draft.setup.coals);
+        }
+        runHistoryCheck();
+    } else {
+        addMixRow(100, true);
+    }
 };

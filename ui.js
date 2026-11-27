@@ -1,5 +1,15 @@
 window.UI = {
+    vibrate: function (pattern) {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            try {
+                navigator.vibrate(pattern || 12);
+            } catch (e) {}
+        }
+    },
+
     toast: function (message, isError) {
+        this.vibrate(isError ? [40, 40, 40] : [25, 40, 25]);
+
         const old = document.getElementById('app-toast');
         if (old) old.remove();
 
@@ -22,6 +32,8 @@ window.UI = {
     },
 
     confirm: function (title, text, onConfirm) {
+        this.vibrate(25);
+
         const old = document.getElementById('app-modal');
         if (old) old.remove();
 
@@ -44,14 +56,38 @@ window.UI = {
         document.body.appendChild(overlay);
 
         overlay.querySelector('#modal-cancel').addEventListener('click', function () {
+            window.UI.vibrate(12);
             overlay.remove();
         });
         overlay.addEventListener('click', function (e) {
             if (e.target === overlay) overlay.remove();
         });
         overlay.querySelector('#modal-ok').addEventListener('click', function () {
+            window.UI.vibrate(30);
             overlay.remove();
             if (typeof onConfirm === 'function') onConfirm();
         });
     }
 };
+
+// Автоматический тактильный отклик для всех ползунков и кнопок
+(function () {
+    let lastVibe = 0;
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.type === 'range') {
+            const now = Date.now();
+            if (now - lastVibe > 35) {
+                window.UI.vibrate(12);
+                lastVibe = now;
+            }
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (btn && !btn.id.startsWith('modal-')) {
+            window.UI.vibrate(15);
+        }
+    });
+})();

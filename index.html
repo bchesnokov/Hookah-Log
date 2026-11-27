@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="ru" class="dark">
 <head>
+    <title>Кальянный Дневник</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0B0F19">
-    <title>Кальянный Дневник</title>
-    <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="logo.png">
-    <script src="https://tailwindcss.com"></script>
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
-	<link rel="icon" type="image/png" href="logo.png">
+	<link rel="icon" type="image/png" href="icon-512.png">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <script src="https://tailwindcss.com"></script>
 </head>
 <body class="bg-[#0B0F19] text-slate-100 min-h-screen pb-28 select-none">
 
@@ -19,15 +19,16 @@
  <header>
         <div>
 			<div class="logo-box">
-				<svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-					<!-- Лёгкий дым сверху -->
-					<path d="M14.5 4.5c0-1.2 2-1.2 2-2.2" opacity="0.7"/>
+				<svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+					<!-- Живой дым (2 плавные струйки) -->
+					<path class="smoke-wave smoke-1" d="M13.5 5.5c0-1.5 1.8-1.8 1.8-3.3"/>
+					<path class="smoke-wave smoke-2" d="M16.5 5.5c0-1.5-1.8-1.8-1.8-3.3"/>
 					<!-- Чаша и блюдце -->
-					<path d="M13 6.5h5l-.8 3h-3.4l-.8-3z"/>
-					<line x1="11" y1="10" x2="20" y2="10"/>
+					<path d="M13 6.8h5l-.8 3h-3.4l-.8-3z"/>
+					<line x1="11" y1="10.2" x2="20" y2="10.2"/>
 					<!-- Шахта -->
-					<line x1="15.5" y1="10" x2="15.5" y2="18.5"/>
-					<circle cx="15.5" cy="14" r="1.4" fill="#0B0F19"/>
+					<line x1="15.5" y1="10.2" x2="15.5" y2="18.5"/>
+					<circle cx="15.5" cy="14.2" r="1.4" fill="#0B0F19"/>
 					<!-- Колба и уровень воды -->
 					<path d="M12 18.5h7l2.5 8.5a2 2 0 0 1-1.9 2.5h-8.2a2 2 0 0 1-1.9-2.5L12 18.5z"/>
 					<path d="M10.7 25h9.6" opacity="0.5"/>
@@ -41,7 +42,7 @@
                 <p>Мастер забивок</p>
             </div>
         </div>
-        <span id="header-badge">v1.0</span>
+        <span id="header-badge">v1.1</span>
     </header>
 
     <!-- Контейнер активной вкладки -->

@@ -144,3 +144,32 @@ window.DEFAULT_SETUP = {
         "2×25 мм + флет"
     ]
 };
+
+// Автоматическая сортировка справочника по алфавиту и порядку
+(function () {
+    const sortRu = (a, b) => a.localeCompare(b, 'ru', { sensitivity: 'base' });
+
+    const sortedCatalog = {};
+    Object.keys(window.TOBACCO_CATALOG)
+        .sort(sortRu)
+        .forEach(brand => {
+            sortedCatalog[brand] = [...window.TOBACCO_CATALOG[brand]].sort(sortRu);
+        });
+    window.TOBACCO_CATALOG = sortedCatalog;
+
+    window.DEFAULT_SETUP.hookahs.sort(sortRu);
+    window.DEFAULT_SETUP.bowls.sort(sortRu);
+    window.DEFAULT_SETUP.packing.sort(sortRu);
+    window.DEFAULT_SETUP.heatControllers.sort(sortRu);
+
+    window.DEFAULT_SETUP.coals = [
+        "2×25 мм",
+        "2×25 мм + флет",
+        "3×22 мм",
+        "3×25 мм",
+        "3×26 мм",
+        "4×22 мм",
+        "4×25 мм (3 в + 1 на ребро)",
+        "4×26 мм"
+    ];
+})();

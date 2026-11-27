@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hookah-diary-v2';
+const CACHE_NAME = 'hookah-diary-v7';
 const ASSETS = [
     './',
     './index.html',
@@ -12,7 +12,7 @@ const ASSETS = [
     './tab-garage.js',
     './app.js',
     './manifest.json',
-    './logo.png'
+    './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

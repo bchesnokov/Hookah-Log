@@ -2,12 +2,25 @@ window.renderJournalTab = function (container) {
     let searchQuery = '';
     let filterVerdict = 'Все';
     let filterRating = 'Все';
+    let onlyFavorites = false;
+    let statsPeriod = '30d';
 
     container.innerHTML =
         '<div class="flex items-center justify-between mb-3">' +
             '<h2 style="margin:0;font-size:20px;font-weight:700;">Журнал забивок</h2>' +
             '<span id="journal-total-count" style="font-size:12px;color:#F59E0B;background:#1e293b;padding:4px 10px;border-radius:999px;font-weight:700;">0 записей</span>' +
         '</div>' +
+
+        '<section class="card" id="journal-stats-card" style="border-color:rgba(245,158,11,0.35);">' +
+            '<div class="flex items-center justify-between mb-3">' +
+                '<h3 style="margin:0;">📊 Твоя статистика</h3>' +
+                '<div class="flex gap-2">' +
+                    '<button type="button" data-period="30d" class="stats-period-btn" style="background:#F59E0B;color:#0B0F19;font-size:11px;padding:4px 10px;border-radius:8px;">30 дней</button>' +
+                    '<button type="button" data-period="all" class="stats-period-btn" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:11px;padding:4px 10px;border-radius:8px;">Всё время</button>' +
+                '</div>' +
+            '</div>' +
+            '<div id="journal-stats-body"></div>' +
+        '</section>' +
 
         '<section class="card">' +
             '<input type="text" id="journal-search" placeholder="🔍 Поиск по вкусу или бренду (например, Pinkman)..." class="mb-2">' +
@@ -25,6 +38,9 @@ window.renderJournalTab = function (container) {
                     '<option value="1-2">⚠️ 1–2 звезды</option>' +
                 '</select>' +
             '</div>' +
+            '<button type="button" id="btn-filter-fav" class="w-full mb-2" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:13px;padding:8px;">' +
+                '☆ Показать только избранные' +
+            '</button>' +
             '<div class="flex gap-2">' +
                 '<button type="button" id="btn-export-json" class="flex-1" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:12px;padding:8px;">⬇ Экспорт JSON</button>' +
                 '<label class="flex-1" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:12px;padding:8px;border-radius:12px;text-align:center;cursor:pointer;font-weight:600;">' +
@@ -38,18 +54,151 @@ window.renderJournalTab = function (container) {
     const searchInput = document.getElementById('journal-search');
     const verdictSelect = document.getElementById('journal-verdict-filter');
     const ratingSelect = document.getElementById('journal-rating-filter');
+    const favFilterBtn = document.getElementById('btn-filter-fav');
+    favFilterBtn.addEventListener('click', () => {
+        onlyFavorites = !onlyFavorites;
+        if (onlyFavorites) {
+            favFilterBtn.style.background = '#F59E0B';
+            favFilterBtn.style.color = '#0B0F19';
+            favFilterBtn.style.border = 'none';
+            favFilterBtn.textContent = '★ Показаны только избранные';
+        } else {
+            favFilterBtn.style.background = '#1e293b';
+            favFilterBtn.style.color = '#cbd5e1';
+            favFilterBtn.style.border = '1px solid #334155';
+            favFilterBtn.textContent = '☆ Показать только избранные';
+        }
+        renderList();
+    });
     const listContainer = document.getElementById('journal-list');
     const countBadge = document.getElementById('journal-total-count');
+    const statsBody = document.getElementById('journal-stats-body');
 
     document.getElementById('btn-export-json').addEventListener('click', () => {
         window.StorageAPI.exportData();
     });
 
     document.getElementById('input-import-json').addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-            window.StorageAPI.importData(e.target.files[0]);
+        if (e.target.files && e.target.files) {
+            window.StorageAPI.importData(e.target.files);
         }
     });
+
+    document.querySelectorAll('.stats-period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            statsPeriod = btn.dataset.period;
+            document.querySelectorAll('.stats-period-btn').forEach(b => {
+                b.style.background = '#1e293b';
+                b.style.color = '#cbd5e1';
+                b.style.border = '1px solid #334155';
+            });
+            btn.style.background = '#F59E0B';
+            btn.style.color = '#0B0F19';
+            btn.style.border = 'none';
+            renderStats();
+        });
+    });
+
+    function renderStats() {
+        const db = window.StorageAPI.load();
+        const now = Date.now();
+        const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+        const items = db.journal.filter(entry => {
+            if (statsPeriod === 'all') return true;
+            if (!entry.date) return true;
+            const t = new Date(entry.date).getTime();
+            return (now - t) <= thirtyDaysMs;
+        });
+
+        if (items.length === 0) {
+            statsBody.innerHTML = '<div style="font-size:13px;color:#94a3b8;text-align:center;padding:8px 0;">За выбранный период забивок пока нет.</div>';
+            return;
+        }
+
+        let topCount = 0;
+        let strengthSum = 0;
+        let strengthCount = 0;
+        const brandCounts = {};
+        const tasteCounts = {};
+        const setupCounts = {};
+        let totalMixComponents = 0;
+
+        items.forEach(entry => {
+            const rt = entry.ratings || {};
+            if (rt.overall >= 4) topCount += 1;
+            if (rt.strength) {
+                strengthSum += rt.strength;
+                strengthCount += 1;
+            }
+
+            (entry.mix || []).forEach(m => {
+                totalMixComponents += 1;
+                brandCounts[m.brand] = (brandCounts[m.brand] || 0) + 1;
+                const fullTaste = m.brand + ' ' + m.taste;
+                tasteCounts[fullTaste] = (tasteCounts[fullTaste] || 0) + 1;
+            });
+
+            if (entry.setup && entry.setup.bowl && rt.overall >= 4) {
+                const setupKey = entry.setup.bowl + (entry.setup.heat ? ' + ' + entry.setup.heat : '');
+                setupCounts[setupKey] = (setupCounts[setupKey] || 0) + 1;
+            }
+        });
+
+        const topPercent = Math.round((topCount / items.length) * 100);
+        const avgStrength = strengthCount > 0 ? (strengthSum / strengthCount).toFixed(1) : '—';
+
+    function getTopKey(obj) {
+            let bestKey = '';
+            let bestVal = 0;
+            Object.keys(obj).forEach(k => {
+                if (obj[k] > bestVal) {
+                    bestVal = obj[k];
+                    bestKey = k;
+                }
+            });
+            return { key: bestKey, count: bestVal };
+        }
+
+        const topBrandObj = getTopKey(brandCounts);
+        const favBrand = topBrandObj.key
+            ? topBrandObj.key + ' (' + Math.round((topBrandObj.count / totalMixComponents) * 100) + '%)'
+            : '—';
+
+        const topTasteObj = getTopKey(tasteCounts);
+        const favTaste = topTasteObj.key || '—';
+
+        const topSetupObj = getTopKey(setupCounts);
+        const bestSetup = topSetupObj.key || 'Мало данных';
+
+        const boxStyle = 'background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;min-width:0;';
+        const labelStyle = 'font-size:11px;color:#94a3b8;margin-bottom:3px;';
+        const valStyle = 'font-size:14px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+        statsBody.innerHTML =
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+                '<div style="' + boxStyle + '">' +
+                    '<div style="' + labelStyle + '">Всего забивок</div>' +
+                    '<div style="' + valStyle + '"><span style="color:#F59E0B;">' + items.length + '</span> (' + topPercent + '% топ)</div>' +
+                '</div>' +
+                '<div style="' + boxStyle + '">' +
+                    '<div style="' + labelStyle + '">Средняя крепость</div>' +
+                    '<div style="' + valStyle + '"><span style="color:#F59E0B;">' + avgStrength + '</span> / 5</div>' +
+                '</div>' +
+                '<div style="' + boxStyle + '">' +
+                    '<div style="' + labelStyle + '">Любимый бренд</div>' +
+                    '<div style="' + valStyle + '" title="' + favBrand + '">' + favBrand + '</div>' +
+                '</div>' +
+                '<div style="' + boxStyle + '">' +
+                    '<div style="' + labelStyle + '">Частый вкус</div>' +
+                    '<div style="' + valStyle + '" title="' + favTaste + '">' + favTaste + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div style="' + boxStyle + 'margin-top:8px;">' +
+                '<div style="' + labelStyle + '">Топовый сетап (4–5★)</div>' +
+                '<div style="' + valStyle + '" title="' + bestSetup + '">💨 ' + bestSetup + '</div>' +
+            '</div>';
+    }
 
     function formatDate(isoStr) {
         if (!isoStr) return '';
@@ -68,6 +217,8 @@ window.renderJournalTab = function (container) {
         const q = searchQuery.trim().toLowerCase();
 
         const filtered = db.journal.filter(item => {
+            if (onlyFavorites && !item.isFavorite) return false;
+
             if (filterVerdict !== 'Все') {
                 const v = item.verdict === 'В бан' ? 'Бан' : item.verdict;
                 if (v !== filterVerdict) return false;
@@ -86,6 +237,8 @@ window.renderJournalTab = function (container) {
             }
             return true;
         });
+
+        filtered.sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0));
 
         countBadge.textContent = filtered.length + ' из ' + db.journal.length;
 
@@ -111,8 +264,13 @@ window.renderJournalTab = function (container) {
                 ? '<div style="margin-top:8px;padding:8px 10px;background:#0B0F19;border-radius:10px;font-size:13px;color:#cbd5e1;">💬 ' + item.note + '</div>'
                 : '';
 
+            const cardBorder = item.isFavorite ? 'border-color:rgba(245,158,11,0.55);' : '';
+            const favBtnStyle = item.isFavorite
+                ? 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;line-height:1;background:rgba(245,158,11,0.2);color:#F59E0B;border:1px solid rgba(245,158,11,0.5);font-size:14px;border-radius:8px;'
+                : 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;line-height:1;background:#1e293b;color:#64748b;border:1px solid #334155;font-size:14px;border-radius:8px;';
+
             return (
-                '<article class="card">' +
+                '<article class="card" style="' + cardBorder + '">' +
                     '<div class="flex items-center justify-between mb-2">' +
                         '<div class="flex items-center gap-2">' +
                             '<span style="font-size:15px;font-weight:800;color:#F59E0B;">★ ' + rt.overall + '/5</span>' +
@@ -120,7 +278,8 @@ window.renderJournalTab = function (container) {
                         '</div>' +
                         '<div class="flex items-center gap-2">' +
                             '<span style="font-size:11px;color:#64748b;">' + formatDate(item.date) + '</span>' +
-                            '<button type="button" class="delete-mix-btn" data-id="' + item.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:4px 8px;font-size:11px;border-radius:8px;">✕</button>' +
+                            '<button type="button" class="fav-mix-btn" data-id="' + item.id + '" style="' + favBtnStyle + '">' + (item.isFavorite ? '★' : '☆') + '</button>' +
+							'<button type="button" class="delete-mix-btn" data-id="' + item.id + '" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;line-height:1;background:rgba(127,29,29,0.4);color:#fca5a5;font-size:12px;border-radius:8px;">✕</button>' +
                         '</div>' +
                     '</div>' +
 
@@ -133,21 +292,30 @@ window.renderJournalTab = function (container) {
                         '📊 Крепость: <strong style="color:#e2e8f0;">' + rt.strength + '</strong> | Дым: <strong style="color:#e2e8f0;">' + rt.smoke + '</strong> | Вкус: <strong style="color:#e2e8f0;">' + rt.flavor + '</strong>' +
                     '</div>' +
                     noteBlock +
+                    '<button type="button" class="repeat-mix-btn w-full" data-id="' + item.id + '" style="margin-top:10px;background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">' +
+                        '🔁 Забить снова' +
+                    '</button>' +
                 '</article>'
             );
         }).join('');
 
-        listContainer.querySelectorAll('.delete-mix-btn').forEach(btn => {
+        listContainer.querySelectorAll('.repeat-mix-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                window.UI.confirm(
-                    'Удалить забивку?',
-                    'Запись исчезнет из журнала без возможности восстановления.',
-                    () => {
-                        window.StorageAPI.deleteMix(btn.dataset.id);
-                        window.UI.toast('Забивка удалена');
-                        renderList();
-                    }
-                );
+                const db = window.StorageAPI.load();
+                const found = db.journal.find(x => x.id === btn.dataset.id);
+                if (found) {
+                    window.StorageAPI.setDraftMix(found);
+                    window.UI.toast('Рецепт загружен в Конструктор');
+                    const constructorTabBtn = document.querySelector('.tab[data-tab="constructor"]');
+                    if (constructorTabBtn) constructorTabBtn.click();
+                }
+            });
+        });
+        listContainer.querySelectorAll('.fav-mix-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const isFav = window.StorageAPI.toggleFavoriteMix(btn.dataset.id);
+                window.UI.toast(isFav ? '★ Закреплено в избранном' : 'Убрано из избранного');
+                renderList();
             });
         });
     }
@@ -167,5 +335,6 @@ window.renderJournalTab = function (container) {
         renderList();
     });
 
+    renderStats();
     renderList();
 };

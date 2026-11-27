@@ -222,6 +222,32 @@
         save(data);
     }
 
+    function setDraftMix(entry) {
+        sessionStorage.setItem('hookah_draft_mix', JSON.stringify(entry));
+    }
+
+    function consumeDraftMix() {
+        const raw = sessionStorage.getItem('hookah_draft_mix');
+        if (!raw) return null;
+        sessionStorage.removeItem('hookah_draft_mix');
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function toggleFavoriteMix(id) {
+        const data = load();
+        const item = data.journal.find(x => x.id === id);
+        if (item) {
+            item.isFavorite = !item.isFavorite;
+            save(data);
+            return item.isFavorite;
+        }
+        return false;
+    }
+
     window.StorageAPI = {
         load,
         save,
@@ -236,6 +262,9 @@
 		addGarageHookah,
 		deleteGarageHookah,
 		addGarageBowl,
-		deleteGarageBowl
+		deleteGarageBowl,
+		setDraftMix,
+		consumeDraftMix,
+		toggleFavoriteMix
     };
 })();

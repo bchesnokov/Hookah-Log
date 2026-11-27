@@ -72,6 +72,29 @@ header p {
     font-weight: 600;
 }
 
+@keyframes smokeFloat {
+    0% {
+        opacity: 0;
+        transform: translateY(2px) scale(0.9);
+    }
+    40% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-4px) scale(1.1);
+    }
+}
+
+.smoke-wave {
+    transform-origin: center;
+    animation: smokeFloat 2.8s infinite ease-in-out;
+}
+
+.smoke-2 {
+    animation-delay: 1.4s;
+}
+
 /* === КОНТЕЙНЕР И КАРТОЧКИ === */
 main#content {
     width: 100%;
