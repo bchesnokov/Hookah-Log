@@ -1,4 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
+    if (window.location.hash && window.location.hash.startsWith('#mix=') && window.ShareAPI) {
+        const sharedRecipe = window.ShareAPI.decodeMix(window.location.hash.slice(5));
+        if (sharedRecipe) {
+            window.StorageAPI.setDraftMix(sharedRecipe);
+            history.replaceState(null, '', window.location.pathname);
+            setTimeout(() => {
+                if (window.UI) window.UI.toast('🎁 Рецепт друга загружен в Конструктор!');
+            }, 300);
+        }
+    }
+	
     const tabs = document.querySelectorAll('.tab');
     const content = document.getElementById('content');
     let currentTab = 'constructor';

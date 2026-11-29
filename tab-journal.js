@@ -292,9 +292,14 @@ window.renderJournalTab = function (container) {
                         '📊 Крепость: <strong style="color:#e2e8f0;">' + rt.strength + '</strong> | Дым: <strong style="color:#e2e8f0;">' + rt.smoke + '</strong> | Вкус: <strong style="color:#e2e8f0;">' + rt.flavor + '</strong>' +
                     '</div>' +
                     noteBlock +
-                    '<button type="button" class="repeat-mix-btn w-full" data-id="' + item.id + '" style="margin-top:10px;background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">' +
-                        '🔁 Забить снова' +
-                    '</button>' +
+                    '<div class="flex gap-2" style="margin-top:10px;">' +
+                        '<button type="button" class="repeat-mix-btn flex-1" data-id="' + item.id + '" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">' +
+                            '🔁 Забить снова' +
+                        '</button>' +
+                        '<button type="button" class="share-mix-btn flex-1" data-id="' + item.id + '" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:9px;font-size:13px;">' +
+                            '📤 Поделиться' +
+                        '</button>' +
+                    '</div>' +
                 '</article>'
             );
         }).join('');
@@ -308,6 +313,15 @@ window.renderJournalTab = function (container) {
                     window.UI.toast('Рецепт загружен в Конструктор');
                     const constructorTabBtn = document.querySelector('.tab[data-tab="constructor"]');
                     if (constructorTabBtn) constructorTabBtn.click();
+                }
+            });
+        });
+        listContainer.querySelectorAll('.share-mix-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const db = window.StorageAPI.load();
+                const found = db.journal.find(x => x.id === btn.dataset.id);
+                if (found && window.ShareAPI) {
+                    window.ShareAPI.openShareMenu(found);
                 }
             });
         });
