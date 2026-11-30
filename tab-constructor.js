@@ -48,15 +48,16 @@ window.renderConstructorTab = function (container) {
 				'<div id="mix-container"></div>' +
 				'<button type="button" id="add-taste-btn" class="w-full mt-3"> + Добавить вкус</button>' +
 			'</section>' +
-            '<h3 class="text-base font-bold text-amber-400 mb-3">2. Сетап</h3>' +
-            '<div class="space-y-2.5">' +
-                '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Кальян:</label><select id="setup-hookah" class="flex-1 px-3 py-2 text-sm">' + hookahsOptions + '</select></div>' +
-                '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Чаша:</label><select id="setup-bowl" class="flex-1 px-3 py-2 text-sm">' + bowlsOptions + '</select></div>' +
-                '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Забивка:</label><select id="setup-packing" class="flex-1 px-3 py-2 text-sm">' + packingOptions + '</select></div>' +
-                '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Грелка:</label><select id="setup-heat" class="flex-1 px-3 py-2 text-sm">' + heatOptions + '</select></div>' +
-                '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Угли:</label><select id="setup-coals" class="flex-1 px-3 py-2 text-sm">' + coalsOptions + '</select></div>' +
-            '</div>' +
-        '</section>' +
+			'<section class="card">' +
+				'<h3 class="text-base font-bold text-amber-400 mb-3">2. Сетап</h3>' +
+				'<div class="space-y-2.5">' +
+					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Кальян:</label><select id="setup-hookah" class="flex-1 px-3 py-2 text-sm">' + hookahsOptions + '</select></div>' +
+					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Чаша:</label><select id="setup-bowl" class="flex-1 px-3 py-2 text-sm">' + bowlsOptions + '</select></div>' +
+					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Забивка:</label><select id="setup-packing" class="flex-1 px-3 py-2 text-sm">' + packingOptions + '</select></div>' +
+					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Грелка:</label><select id="setup-heat" class="flex-1 px-3 py-2 text-sm">' + heatOptions + '</select></div>' +
+					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Угли:</label><select id="setup-coals" class="flex-1 px-3 py-2 text-sm">' + coalsOptions + '</select></div>' +
+				'</div>' +
+			'</section>' +
         '<section class="card">' +
             '<h3 class="text-base font-bold text-amber-400 mb-3">3. Оценка и вердикт</h3>' +
             '<div class="space-y-3 mb-4">' +
