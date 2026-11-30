@@ -15,21 +15,26 @@ html, body {
 }
 
 body {
+    padding-top: 88px;
     padding-bottom: 95px;
 }
 
 /* === ШАПКА === */
 header {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 30;
-    background: rgba(11, 15, 25, 0.95);
+    background: rgba(11, 15, 25, 0.96);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid #1e293b;
-    padding: 10px 14px;
+    padding: 16px 18px 14px 20px !important;
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
+
 
 header > div {
     display: flex;
