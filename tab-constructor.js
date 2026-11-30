@@ -5,6 +5,7 @@ window.renderConstructorTab = function (container) {
     const allHookahs = [...new Set([...garageHookahs, ...window.DEFAULT_SETUP.hookahs])];
     const garageBowls = (db.garage.bowls || []).map(b => b.name);
     const allBowls = [...new Set([...garageBowls, ...window.DEFAULT_SETUP.bowls])];
+    const SLICE_COLORS = ['#F59E0B', '#38bdf8', '#10b981', '#a855f7', '#f43f5e'];
 
     let selectedVerdict = 'Топ';
 
@@ -25,20 +26,28 @@ window.renderConstructorTab = function (container) {
     const coalsOptions = window.DEFAULT_SETUP.coals.map(c => '<option value="' + c + '"' + (c === '3×25 мм' ? ' selected' : '') + '>' + c + '</option>').join('');
 
     container.innerHTML =
-        '<div class="flex items-center justify-between mb-3 px-1">' +
-            '<h2 class="text-xl font-bold text-white">Конструктор забивки</h2>' +
-            '<span id="total-badge" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full">Итого: 100%</span>' +
-        '</div>' +
-        '<div id="history-warning" class="hidden bg-red-950/80 border border-red-500/50 text-red-200 text-xs rounded-xl p-3 mb-3"></div>' +
-        '<section class="card">' +
-            '<div class="flex items-center justify-between mb-3">' +
-                '<h3 class="text-base font-bold text-amber-400">1. Состав микса (до 5 вкусов)</h3>' +
-                '<span class="text-xs text-slate-400" id="mix-count-label">1 / 5</span>' +
-            '</div>' +
-            '<div id="mix-container"></div>' +
-            '<button type="button" id="add-taste-btn" class="w-full mt-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-400 font-semibold text-sm transition">+ Добавить вкус</button>' +
-        '</section>' +
-        '<section class="card">' +
+			'<div class="flex items-center justify-between mb-3 px-1">' +
+				'<h2 style="margin:0;font-size:20px;font-weight:700;">Конструктор забивки</h2>' +
+			'</div>' +
+
+			'<div id="history-warning" class="hidden mb-3"></div>' +
+
+			'<section class="card">' +
+				'<div class="flex items-center justify-between mb-3">' +
+					'<div>' +
+						'<h3 style="margin:0;">1. Состав микса</h3>' +
+						'<span class="text-xs text-slate-400" id="mix-count-label">1 / 5 вкусов</span>' +
+					'</div>' +
+					'<div class="flex items-center gap-2">' +
+						'<div id="mix-donut" style="width:32px;height:32px;border-radius:50%;background:conic-gradient(#F59E0B 0% 100%, #1e293b 100% 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+							'<div style="width:18px;height:18px;border-radius:50%;background:#0f172a;"></div>' +
+						'</div>' +
+						'<span id="total-badge" class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full">100%</span>' +
+					'</div>' +
+				'</div>' +
+				'<div id="mix-container"></div>' +
+				'<button type="button" id="add-taste-btn" class="w-full mt-3"> + Добавить вкус</button>' +
+			'</section>' +
             '<h3 class="text-base font-bold text-amber-400 mb-3">2. Сетап</h3>' +
             '<div class="space-y-2.5">' +
                 '<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Кальян:</label><select id="setup-hookah" class="flex-1 px-3 py-2 text-sm">' + hookahsOptions + '</select></div>' +
@@ -103,7 +112,8 @@ window.renderConstructorTab = function (container) {
 
         row.innerHTML =
             '<div class="flex items-center gap-2 mb-2">' +
-                '<select class="mix-brand flex-1 min-w-0 px-2.5 py-2 text-sm">' +
+                '<span class="mix-dot" style="width:10px;height:10px;border-radius:50%;background:#F59E0B;flex-shrink:0;"></span>' +
+				'<select class="mix-brand flex-1 min-w-0 px-2.5 py-2 text-sm">' +
                     '<option value="">Бренд...</option>' + brandsHtml +
                 '</select>' +
                 '<div class="flex-1 min-w-0">' +
@@ -175,14 +185,36 @@ window.renderConstructorTab = function (container) {
         mixContainer.appendChild(row);
         recalcTotal();
     }
+
     function recalcTotal() {
         const rows = mixContainer.querySelectorAll('.mix-item');
+        const donut = document.getElementById('mix-donut');
         let sum = 0;
-        rows.forEach(r => {
-            sum += parseInt(r.querySelector('.mix-range').value, 10) || 0;
+        let currentDeg = 0;
+        const stops = [];
+
+        rows.forEach((r, idx) => {
+            const val = parseInt(r.querySelector('.mix-range').value, 10) || 0;
+            const color = SLICE_COLORS[idx % SLICE_COLORS.length];
+            const dot = r.querySelector('.mix-dot');
+            if (dot) dot.style.background = color;
+
+            sum += val;
+            const slice = Math.min(val, Math.max(0, 100 - currentDeg));
+            if (slice > 0) {
+                stops.push(color + ' ' + currentDeg + '% ' + (currentDeg + slice) + '%');
+                currentDeg += slice;
+            }
         });
 
-        totalBadge.textContent = 'Итого: ' + sum + '%';
+        if (currentDeg < 100) {
+            stops.push('#1e293b ' + currentDeg + '% 100%');
+        }
+        if (donut) {
+            donut.style.background = 'conic-gradient(' + stops.join(', ') + ')';
+        }
+
+        totalBadge.textContent = sum + '%';
         if (sum === 100) {
             totalBadge.className = 'bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full';
         } else if (sum < 100) {
@@ -191,9 +223,9 @@ window.renderConstructorTab = function (container) {
             totalBadge.className = 'bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full';
         }
 
-        mixCountLabel.textContent = rows.length + ' / 5';
+        mixCountLabel.textContent = rows.length + ' / 5 вкусов';
         addTasteBtn.disabled = rows.length >= 5;
-        addTasteBtn.classList.toggle('opacity-40', rows.length >= 5);
+        addTasteBtn.style.opacity = rows.length >= 5 ? '0.4' : '1';
     }
 
     function collectMixItems() {

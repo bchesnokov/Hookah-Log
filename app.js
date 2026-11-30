@@ -10,6 +10,64 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 	
+    // Проверка статуса после перезагрузки
+    if (sessionStorage.getItem('hookah_just_updated') === '1') {
+        sessionStorage.removeItem('hookah_just_updated');
+        setTimeout(() => {
+            if (window.UI) window.UI.toast('✅ Приложение успешно обновлено!');
+        }, 350);
+    }
+
+    async function fetchRemoteSwVersion() {
+        const res = await fetch('./sw.js?nocache=' + Date.now(), { cache: 'no-store' });
+        const swText = await res.text();
+        const match = swText.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+        return match ? match.at(1) : null;
+    }
+
+    // Запоминаем текущую версию при первом открытии
+    if (!localStorage.getItem('hookah_active_version')) {
+        fetchRemoteSwVersion().then(v => {
+            if (v) localStorage.setItem('hookah_active_version', v);
+        }).catch(() => {});
+    }
+
+    const versionBtn = document.getElementById('header-badge');
+    if (versionBtn) {
+        versionBtn.addEventListener('click', async () => {
+            if (window.UI) window.UI.toast('🔄 Проверяем обновления...');
+            try {
+                const remoteVersion = await fetchRemoteSwVersion();
+                const currentVersion = localStorage.getItem('hookah_active_version');
+
+                if (remoteVersion && currentVersion === remoteVersion) {
+                    if (window.UI) window.UI.toast('✨ У вас последняя версия');
+                    return;
+                }
+
+                if (remoteVersion) {
+                    localStorage.setItem('hookah_active_version', remoteVersion);
+                }
+
+                if ('serviceWorker' in navigator) {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    if (reg) await reg.update();
+                }
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+
+                sessionStorage.setItem('hookah_just_updated', '1');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 450);
+            } catch (e) {
+                if (window.UI) window.UI.toast('⚠️ Нет сети для проверки обновлений', true);
+            }
+        });
+    }
+	
     const tabs = document.querySelectorAll('.tab');
     const content = document.getElementById('content');
     let currentTab = 'constructor';
