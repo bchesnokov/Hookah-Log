@@ -248,6 +248,26 @@
         return false;
     }
 
+    function getSettings() {
+        const data = load();
+        if (!data.settings) {
+            data.settings = {
+                mode: 'personal',
+                vibration: true,
+                bowlWeight: 18
+            };
+            save(data);
+        }
+        return data.settings;
+    }
+
+    function updateSettings(patch) {
+        const data = load();
+        data.settings = Object.assign(getSettings(), patch);
+        save(data);
+        return data.settings;
+    }
+
     window.StorageAPI = {
         load,
         save,
@@ -265,6 +285,8 @@
 		deleteGarageBowl,
 		setDraftMix,
 		consumeDraftMix,
-		toggleFavoriteMix
+		toggleFavoriteMix,
+		getSettings,
+		updateSettings
     };
 })();

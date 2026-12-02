@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hookah-diary-v11';
+const CACHE_NAME = 'hookah-diary-v14';
 const ASSETS = [
     './',
     './index.html',
@@ -13,7 +13,11 @@ const ASSETS = [
     './app.js',
     './manifest.json',
     './icon-512.png',
-	'./share.js'
+	'./share.js',
+	'./tab-venue.js', 
+	'./settings.js',
+	'./venue-api.js',
+	'./tab-warehouse.js'
 ];
 
 self.addEventListener('install', (event) => {

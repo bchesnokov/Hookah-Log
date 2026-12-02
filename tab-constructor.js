@@ -1,6 +1,35 @@
 window.renderConstructorTab = function (container) {
     const db = window.StorageAPI.load();
     const draft = window.StorageAPI.consumeDraftMix();
+
+    const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
+    const defaultBowlW = (window.SettingsUI && window.SettingsUI.get().bowlWeight) || 18;
+    let venueBlockHtml = '';
+
+    if (isVenue && window.VenueAPI) {
+        const vDb = window.VenueAPI.load();
+        const tableOpts = '<option value=""> Выберите стол </option>' +
+            vDb.tables.map(t => '<option value="' + t.id + '">' + t.name + (t.status === 'busy' ? ' (занят)' : '') + '</option>').join('');
+        const masterOpts = vDb.masters.map(m =>
+            '<option value="' + m.name + '"' + (m.active ? ' selected' : '') + '>' + m.name + '</option>'
+        ).join('');
+
+        venueBlockHtml =
+            '<section class="card" style="border-color:rgba(245,158,11,0.45);">' +
+                '<h3>🏢 Заказ и списание со склада</h3>' +
+                '<div class="flex gap-2 mb-2">' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Вес чаши (г)</div><input type="number" id="v-bowl-weight" value="' + defaultBowlW + '" min="8" max="40"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Угли (шт.)</div><input type="number" id="v-coals-used" value="3" min="1" max="8"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Цена (₽)</div><input type="number" id="v-order-price" value="' + vDb.defaultPrice + '"></div>' +
+                '</div>' +
+                '<div class="flex gap-2 mb-2">' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Стол</div><select id="v-order-table">' + tableOpts + '</select></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Мастер</div><select id="v-order-master">' + masterOpts + '</select></div>' +
+                '</div>' +
+                '<div><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Гостей за столом</div><input type="number" id="v-order-guests" value="2" min="1" max="20"></div>' +
+            '</section>';
+    }
+
     const garageHookahs = (db.garage.hookahs || []).map(h => h.name);
     const allHookahs = [...new Set([...garageHookahs, ...window.DEFAULT_SETUP.hookahs])];
     const garageBowls = (db.garage.bowls || []).map(b => b.name);
@@ -73,7 +102,8 @@ window.renderConstructorTab = function (container) {
 			'</div>' +
             '<textarea id="mix-note" rows="2" class="w-full p-3 text-sm" placeholder="Заметка: как грел, сколько углей снимал, что добавить..."></textarea>' +
         '</section>' +
-        '<button type="button" id="save-mix-btn" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/20 transition">💾 Сохранить забивку</button>';
+        venueBlockHtml +
+        '<button type="button" id="save-mix-btn" class="w-full py-3.5 text-base shadow-lg">💾 Сохранить забивку</button>';
     const mixContainer = document.getElementById('mix-container');
     const addTasteBtn = document.getElementById('add-taste-btn');
     const totalBadge = document.getElementById('total-badge');
@@ -196,6 +226,19 @@ window.renderConstructorTab = function (container) {
 
         rows.forEach((r, idx) => {
             const val = parseInt(r.querySelector('.mix-range').value, 10) || 0;
+			
+            const bowlInp = document.getElementById('v-bowl-weight');
+            const bowlW = bowlInp ? (parseFloat(bowlInp.value) || defaultBowlW) : defaultBowlW;
+            const valLabel = r.querySelector('.mix-val');
+            if (valLabel) {
+                if (isVenue) {
+                    const grams = Math.round(((bowlW * val) / 100) * 10) / 10;
+                    valLabel.textContent = val + '% • ' + grams + 'г';
+                } else {
+                    valLabel.textContent = val + '%';
+                }
+            }
+
             const color = SLICE_COLORS[idx % SLICE_COLORS.length];
             const dot = r.querySelector('.mix-dot');
             if (dot) dot.style.background = color;
@@ -227,6 +270,10 @@ window.renderConstructorTab = function (container) {
         mixCountLabel.textContent = rows.length + ' / 5 вкусов';
         addTasteBtn.disabled = rows.length >= 5;
         addTasteBtn.style.opacity = rows.length >= 5 ? '0.4' : '1';
+		
+		const vWeightEl = document.getElementById('v-bowl-weight');
+		if (vWeightEl)
+			vWeightEl.addEventListener('input', recalcTotal);
     }
 
     function collectMixItems() {
@@ -272,18 +319,39 @@ window.renderConstructorTab = function (container) {
     });
 
     document.getElementById('save-mix-btn').addEventListener('click', () => {
-        const mixItems = collectMixItems();
-        const totalRows = mixContainer.querySelectorAll('.mix-item').length;
+        const rows = mixContainer.querySelectorAll('.mix-item');
+        const mixItems = [];
+        let totalPercent = 0;
 
-        if (mixItems.length === 0 || mixItems.length < totalRows) {
-            alert('Выбери бренд и вкус для каждой строки микса!');
+        rows.forEach(r => {
+            const brand = r.querySelector('.mix-brand').value;
+            const tasteSel = r.querySelector('.mix-taste');
+            const customInp = r.querySelector('.mix-custom');
+            const taste = tasteSel.value === 'custom_input' ? customInp.value.trim() : tasteSel.value;
+            const percent = parseInt(r.querySelector('.mix-range').value, 10) || 0;
+
+            if (brand && taste && percent > 0) {
+                mixItems.push({ brand, taste, percent });
+                totalPercent += percent;
+            }
+        });
+
+        if (mixItems.length === 0) {
+            window.UI.toast('Добавь хотя бы один вкус!', true);
             return;
         }
 
-        const totalPercent = mixItems.reduce((acc, item) => acc + item.percent, 0);
         if (totalPercent !== 100) {
-            alert('Сумма долей должна быть ровно 100% (сейчас ' + totalPercent + '%).');
+            window.UI.toast('Сумма процентов должна быть ровно 100% (сейчас ' + totalPercent + '%)', true);
             return;
+        }
+
+        if (isVenue && window.VenueAPI) {
+            const selectedTable = document.getElementById('v-order-table').value;
+            if (!selectedTable) {
+                window.UI.toast('⚠️ Выберите стол для забивки!', true);
+                return;
+            }
         }
 
         const entry = {
@@ -296,18 +364,40 @@ window.renderConstructorTab = function (container) {
                 coals: document.getElementById('setup-coals').value
             },
             ratings: {
-                overall: parseInt(document.getElementById('rate-overall').value, 10),
-                strength: parseInt(document.getElementById('rate-strength').value, 10),
-                smoke: parseInt(document.getElementById('rate-smoke').value, 10),
-                flavor: parseInt(document.getElementById('rate-flavor').value, 10)
+                overall: parseInt(document.getElementById('rate-overall').value, 10) || 5,
+                strength: parseInt(document.getElementById('rate-strength').value, 10) || 3,
+                smoke: parseInt(document.getElementById('rate-smoke').value, 10) || 3,
+                flavor: parseInt(document.getElementById('rate-flavor').value, 10) || 3
             },
-            verdict: selectedVerdict,
+            verdict: typeof selectedVerdict !== 'undefined' ? selectedVerdict : 'Топ',
             note: document.getElementById('mix-note').value.trim()
         };
 
         window.StorageAPI.addMix(entry);
-        alert('✅ Забивка сохранена в Журнал!');
-        window.renderConstructorTab(container);
+
+        if (isVenue && window.VenueAPI) {
+            const bowlW = parseFloat(document.getElementById('v-bowl-weight').value) || defaultBowlW;
+            const coalsUsed = parseInt(document.getElementById('v-coals-used').value, 10) || 3;
+            const tableId = document.getElementById('v-order-table').value;
+            const masterName = document.getElementById('v-order-master').value;
+            const guests = parseInt(document.getElementById('v-order-guests').value, 10) || 2;
+            const price = parseInt(document.getElementById('v-order-price').value, 10) || 1500;
+
+            const realCost = window.VenueAPI.deductMixFromWarehouse(mixItems, bowlW, coalsUsed);
+            const mixSummary = mixItems.map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
+
+            if (tableId) {
+                window.VenueAPI.assignMixToTable(tableId, mixSummary, masterName, guests, price, realCost);
+                window.UI.toast('🏢 Забивка на столе! Себестоимость: ' + realCost + ' ₽');
+            } else {
+                window.UI.toast('📦 Списано со склада (себестоимость: ' + realCost + ' ₽)');
+            }
+        } else {
+            window.UI.toast('✅ Забивка сохранена в Журнал!');
+        }
+
+        const journalTab = document.querySelector('.tab[data-tab="journal"]');
+        if (journalTab) journalTab.click();
     });
 
     if (draft && Array.isArray(draft.mix) && draft.mix.length > 0) {

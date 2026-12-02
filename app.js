@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function switchTab(tabName) {
         currentTab = tabName;
-        tabs.forEach(t => {
+        document.querySelectorAll('.tab').forEach(t => {
             t.classList.toggle('active', t.dataset.tab === currentTab);
         });
 
@@ -89,46 +89,39 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'journal':
                 if (typeof window.renderJournalTab === 'function') {
                     window.renderJournalTab(content);
-                } else {
-                    const count = window.StorageAPI.load().journal.length;
-                    content.innerHTML = `
-                        <div class="card">
-                            <h2 class="text-xl font-bold text-amber-400 mb-2">Журнал и Аналитика</h2>
-                            <p class="text-sm text-slate-300">Записей в базе: <strong>${count}</strong>. Модуль <code>tab-journal.js</code> готов к подключению.</p>
-                        </div>`;
                 }
                 break;
 
-            case 'inventory':
-                if (typeof window.renderInventoryTab === 'function') {
+            case 'inventory': {
+                const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
+                if (isVenue && typeof window.renderWarehouseTab === 'function') {
+                    window.renderWarehouseTab(content);
+                } else if (typeof window.renderInventoryTab === 'function') {
                     window.renderInventoryTab(content);
-                } else {
-                    const count = window.StorageAPI.load().inventory.length;
-                    content.innerHTML = `
-                        <div class="card">
-                            <h2 class="text-xl font-bold text-amber-400 mb-2">Моя полка</h2>
-                            <p class="text-sm text-slate-300">Банок на полке: <strong>${count}</strong>. Модуль <code>tab-inventory.js</code> готов к подключению.</p>
-                        </div>`;
                 }
+                break;
+            }
                 break;
 
             case 'garage':
                 if (typeof window.renderGarageTab === 'function') {
                     window.renderGarageTab(content);
-                } else {
-                    const db = window.StorageAPI.load();
-                    content.innerHTML = `
-                        <div class="card">
-                            <h2 class="text-xl font-bold text-amber-400 mb-2">Мой гараж и Таймер</h2>
-                            <p class="text-sm text-slate-300">Кальянов: <strong>${db.garage.hookahs.length}</strong>, чаш: <strong>${db.garage.bowls.length}</strong>. Модуль <code>tab-garage.js</code> готов к подключению.</p>
-                        </div>`;
+                }
+                break;
+
+            case 'venue':
+                if (typeof window.renderVenueTab === 'function') {
+                    window.renderVenueTab(content);
                 }
                 break;
         }
     }
 
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    document.querySelector('nav').addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('.tab');
+        if (tabBtn && tabBtn.dataset.tab) {
+            switchTab(tabBtn.dataset.tab);
+        }
     });
 
     switchTab('constructor');

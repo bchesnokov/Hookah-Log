@@ -39,10 +39,13 @@
 			</div>
             <div>
                 <h1>Кальянный Дневник</h1>
-                <p>Мастер забивок</p>
+                <p id="header-subtitle" style="margin:0;font-size:12px;color:#94a3b8;">Мастер забивок</p>
             </div>
         </div>
-		<button type="button" id="header-badge" title="Проверить обновления" style="cursor:pointer;">v1.3 ↻</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" id="header-badge" title="Версия приложения">v1.5</button>
+            <button type="button" id="btn-open-settings" title="Настройки" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:15px;">⚙️</button>
+        </div>
     </header>
 
     <!-- Контейнер активной вкладки -->
@@ -103,11 +106,15 @@
     <script src="storage.js"></script>
     <script src="tab-constructor.js"></script>
     <script src="tab-journal.js"></script>
-	<script src="tab-inventory.js"></script>
+    <script src="tab-inventory.js"></script>
+    <script src="tab-warehouse.js"></script>
 	<script src="tab-garage.js"></script>
     <script src="ui.js"></script>
     <script src="share.js"></script>
     <script src="catalog.js"></script>
+    <script src="settings.js"></script>
+    <script src="venue-api.js"></script>
+    <script src="tab-venue.js"></script>
     <script src="app.js"></script>
 
     <script>

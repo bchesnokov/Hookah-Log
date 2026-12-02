@@ -1,5 +1,7 @@
 window.UI = {
     vibrate: function (pattern) {
+        if (window.SettingsUI && window.SettingsUI.get().vibration === false) return;
+        if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
             try {
                 navigator.vibrate(pattern || 12);

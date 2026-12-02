@@ -1,0 +1,145 @@
+window.VenueAPI = {
+    load: function () {
+        try {
+            const raw = localStorage.getItem('hookah_venue_db');
+            const parsed = raw ? JSON.parse(raw) : {};
+            return Object.assign({
+                masters: [{ id: 'm_1', name: 'Мастер 1', note: 'Универсал', active: true }],
+                tables: [
+                    { id: 't_1', name: 'Стол 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 },
+                    { id: 't_2', name: 'Стол 2', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 },
+                    { id: 't_3', name: 'VIP 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 }
+                ],
+                closedOrders: [],
+                defaultPrice: 1500,
+                defaultCost: 260
+            }, parsed);
+        } catch (e) {
+            return { masters: [], tables: [], closedOrders: [], defaultPrice: 1500, defaultCost: 260 };
+        }
+    },
+
+    save: function (data) {
+        localStorage.setItem('hookah_venue_db', JSON.stringify(data));
+    },
+
+    getActiveMaster: function () {
+        const db = this.load();
+        const found = db.masters.find(m => m.active);
+        return found ? found.name : (db.masters[0] ? db.masters[0].name : 'Мастер');
+    },
+
+    occupyTable: function (id, guests, mix) {
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === id);
+        if (!tbl) return;
+        tbl.status = 'busy';
+        tbl.guests = Math.max(1, parseInt(guests, 10) || 2);
+        tbl.hookahs = 1;
+        tbl.mix = mix || 'Микс от мастера';
+        tbl.master = this.getActiveMaster();
+        tbl.coalResetAt = Date.now();
+        this.save(db);
+    },
+
+    closeTable: function (id) {
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === id);
+        if (!tbl) return 0;
+        const count = tbl.hookahs || 1;
+        const rev = db.defaultPrice * count;
+        db.closedOrders.unshift({
+            id: 'ord_' + Date.now(),
+            table: tbl.name,
+            master: tbl.master || this.getActiveMaster(),
+            hookahs: count,
+            guests: tbl.guests || 1,
+            price: tbl.price || rev,
+            cost: tbl.cost || (db.defaultCost * count),
+            closedAt: Date.now()
+        });
+        tbl.status = 'free';
+        tbl.guests = 0;
+        tbl.hookahs = 0;
+        tbl.mix = '';
+        tbl.coalResetAt = 0;
+		tbl.price = 0;
+		tbl.cost = 0;
+        this.save(db);
+        return rev;
+    },
+	
+    getWarehouse: function () {
+        const db = this.load();
+        if (!db.warehouse) {
+            db.warehouse = {
+                tobacco: [],
+                consumables: { coals: 216, coalPackPrice: 450, mouthpieces: 100, mpPackPrice: 150 }
+            };
+            this.save(db);
+        }
+        return db.warehouse;
+    },
+
+    saveWarehouse: function (wh) {
+        const db = this.load();
+        db.warehouse = wh;
+        this.save(db);
+    },
+
+    deductMixFromWarehouse: function (mixItems, bowlWeight, coalCount) {
+        const wh = this.getWarehouse();
+        const c = wh.consumables || { coals: 0, coalPackPrice: 450, mouthpieces: 0, mpPackPrice: 150 };
+        let totalCost = 0;
+
+        (mixItems || []).forEach(m => {
+            const grams = Math.round(((bowlWeight * m.percent) / 100) * 10) / 10;
+            const found = wh.tobacco.find(t =>
+                t.brand.toLowerCase() === m.brand.toLowerCase() &&
+                t.taste.toLowerCase() === m.taste.toLowerCase()
+            );
+            if (found) {
+                const pricePerGram = found.packWeight > 0 ? (found.packPrice / found.packWeight) : 0;
+                totalCost += grams * pricePerGram;
+                found.grams = Math.max(0, Math.round((found.grams - grams) * 10) / 10);
+            }
+        });
+
+        const coalsUsed = parseInt(coalCount, 10) || 3;
+        const coalUnitPrice = (Number(c.coalPackPrice) || 0) / 72;
+        const mpUnitPrice = (Number(c.mpPackPrice) || 0) / 100;
+        totalCost += (coalsUsed * coalUnitPrice) + (2 * mpUnitPrice);
+
+        c.coals = Math.max(0, (c.coals || 0) - coalsUsed);
+        c.mouthpieces = Math.max(0, (c.mouthpieces || 0) - 2);
+        wh.consumables = c;
+
+        this.saveWarehouse(wh);
+        return Math.round(totalCost);
+    },
+	
+    assignMixToTable: function (tableId, mixSummary, masterName, guests, price, cost) {
+        if (!tableId) return;
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === tableId);
+        if (!tbl) return;
+
+        if (tbl.status === 'busy') {
+            tbl.hookahs = (tbl.hookahs || 1) + 1;
+            tbl.mix = tbl.mix ? (tbl.mix + ' + ' + mixSummary) : mixSummary;
+            tbl.price = (Number(tbl.price) || db.defaultPrice) + (Number(price) || db.defaultPrice);
+            tbl.cost = (Number(tbl.cost) || 0) + (Number(cost) || 0);
+        } else {
+            tbl.status = 'busy';
+            tbl.guests = Math.max(1, parseInt(guests, 10) || 2);
+            tbl.hookahs = 1;
+            tbl.mix = mixSummary;
+            tbl.master = masterName || this.getActiveMaster();
+            tbl.price = Number(price) || db.defaultPrice;
+            tbl.cost = Number(cost) || db.defaultCost;
+        }
+        tbl.coalResetAt = Date.now();
+        this.save(db);
+    }
+
+};
