@@ -6,9 +6,9 @@ window.VenueAPI = {
             return Object.assign({
                 masters: [{ id: 'm_1', name: 'Мастер 1', note: 'Универсал', active: true }],
                 tables: [
-                    { id: 't_1', name: 'Стол 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 },
-                    { id: 't_2', name: 'Стол 2', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 },
-                    { id: 't_3', name: 'VIP 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', coalResetAt: 0 }
+                    { id: 't_1', name: 'Стол 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', price: 0, cost: 0, grams: 0, coals: 0, coalResetAt: 0 },
+                    { id: 't_2', name: 'Стол 2', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', price: 0, cost: 0, grams: 0, coals: 0, coalResetAt: 0 },
+                    { id: 't_3', name: 'VIP 1', status: 'free', guests: 0, hookahs: 0, mix: '', master: '', price: 0, cost: 0, grams: 0, coals: 0, coalResetAt: 0 }
                 ],
                 closedOrders: [],
                 defaultPrice: 1500,
@@ -29,46 +29,6 @@ window.VenueAPI = {
         return found ? found.name : (db.masters[0] ? db.masters[0].name : 'Мастер');
     },
 
-    occupyTable: function (id, guests, mix) {
-        const db = this.load();
-        const tbl = db.tables.find(x => x.id === id);
-        if (!tbl) return;
-        tbl.status = 'busy';
-        tbl.guests = Math.max(1, parseInt(guests, 10) || 2);
-        tbl.hookahs = 1;
-        tbl.mix = mix || 'Микс от мастера';
-        tbl.master = this.getActiveMaster();
-        tbl.coalResetAt = Date.now();
-        this.save(db);
-    },
-
-    closeTable: function (id) {
-        const db = this.load();
-        const tbl = db.tables.find(x => x.id === id);
-        if (!tbl) return 0;
-        const count = tbl.hookahs || 1;
-        const rev = db.defaultPrice * count;
-        db.closedOrders.unshift({
-            id: 'ord_' + Date.now(),
-            table: tbl.name,
-            master: tbl.master || this.getActiveMaster(),
-            hookahs: count,
-            guests: tbl.guests || 1,
-            price: tbl.price || rev,
-            cost: tbl.cost || (db.defaultCost * count),
-            closedAt: Date.now()
-        });
-        tbl.status = 'free';
-        tbl.guests = 0;
-        tbl.hookahs = 0;
-        tbl.mix = '';
-        tbl.coalResetAt = 0;
-		tbl.price = 0;
-		tbl.cost = 0;
-        this.save(db);
-        return rev;
-    },
-	
     getWarehouse: function () {
         const db = this.load();
         if (!db.warehouse) {
@@ -117,8 +77,30 @@ window.VenueAPI = {
         this.saveWarehouse(wh);
         return Math.round(totalCost);
     },
-	
-    assignMixToTable: function (tableId, mixSummary, masterName, guests, price, cost) {
+
+    refillTableCoals: function (tableId, extraCoals) {
+        const count = Math.max(1, parseInt(extraCoals, 10) || 2);
+        const wh = this.getWarehouse();
+        const c = wh.consumables || { coals: 0, coalPackPrice: 450 };
+        const coalUnitPrice = (Number(c.coalPackPrice) || 0) / 72;
+        const extraCost = Math.round(count * coalUnitPrice);
+
+        c.coals = Math.max(0, (c.coals || 0) - count);
+        wh.consumables = c;
+        this.saveWarehouse(wh);
+
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === tableId);
+        if (tbl) {
+            tbl.coals = (Number(tbl.coals) || 0) + count;
+            tbl.cost = (Number(tbl.cost) || 0) + extraCost;
+            tbl.coalResetAt = Date.now();
+            this.save(db);
+        }
+        return { count, extraCost };
+    },
+
+    assignMixToTable: function (tableId, mixSummary, masterName, guests, price, cost, grams, coals) {
         if (!tableId) return;
         const db = this.load();
         const tbl = db.tables.find(x => x.id === tableId);
@@ -129,6 +111,8 @@ window.VenueAPI = {
             tbl.mix = tbl.mix ? (tbl.mix + ' + ' + mixSummary) : mixSummary;
             tbl.price = (Number(tbl.price) || db.defaultPrice) + (Number(price) || db.defaultPrice);
             tbl.cost = (Number(tbl.cost) || 0) + (Number(cost) || 0);
+            tbl.grams = Math.round(((Number(tbl.grams) || 0) + (Number(grams) || 0)) * 10) / 10;
+            tbl.coals = (Number(tbl.coals) || 0) + (Number(coals) || 0);
         } else {
             tbl.status = 'busy';
             tbl.guests = Math.max(1, parseInt(guests, 10) || 2);
@@ -137,9 +121,61 @@ window.VenueAPI = {
             tbl.master = masterName || this.getActiveMaster();
             tbl.price = Number(price) || db.defaultPrice;
             tbl.cost = Number(cost) || db.defaultCost;
+            tbl.grams = Number(grams) || 0;
+            tbl.coals = Number(coals) || 0;
         }
         tbl.coalResetAt = Date.now();
         this.save(db);
-    }
+    },
 
+    occupyTable: function (id, guests, mix) {
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === id);
+        if (!tbl) return;
+        tbl.status = 'busy';
+        tbl.guests = Math.max(1, parseInt(guests, 10) || 2);
+        tbl.hookahs = 1;
+        tbl.mix = mix || 'Микс от мастера';
+        tbl.master = this.getActiveMaster();
+        tbl.price = db.defaultPrice;
+        tbl.cost = db.defaultCost;
+        tbl.grams = 18;
+        tbl.coals = 3;
+        tbl.coalResetAt = Date.now();
+        this.save(db);
+    },
+
+    closeTable: function (id) {
+        const db = this.load();
+        const tbl = db.tables.find(x => x.id === id);
+        if (!tbl) return 0;
+        const count = tbl.hookahs || 1;
+        const rev = Number(tbl.price) || (db.defaultPrice * count);
+        const cst = Number(tbl.cost) || (db.defaultCost * count);
+
+        db.closedOrders.unshift({
+            id: 'ord_' + Date.now(),
+            table: tbl.name,
+            master: tbl.master || this.getActiveMaster(),
+            hookahs: count,
+            guests: tbl.guests || 1,
+            price: rev,
+            cost: cst,
+            grams: Number(tbl.grams) || 0,
+            coals: Number(tbl.coals) || 0,
+            closedAt: Date.now()
+        });
+
+        tbl.status = 'free';
+        tbl.guests = 0;
+        tbl.hookahs = 0;
+        tbl.mix = '';
+        tbl.price = 0;
+        tbl.cost = 0;
+        tbl.grams = 0;
+        tbl.coals = 0;
+        tbl.coalResetAt = 0;
+        this.save(db);
+        return rev;
+    }
 };

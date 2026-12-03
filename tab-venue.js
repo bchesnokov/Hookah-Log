@@ -116,9 +116,11 @@ window.renderVenueTab = function (container) {
 
             listEl.querySelectorAll('.t-reset-coal').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const d = window.VenueAPI.load();
-                    const tbl = d.tables.find(x => x.id === btn.dataset.id);
-                    if (tbl) { tbl.coalResetAt = Date.now(); window.VenueAPI.save(d); if (window.UI) window.UI.toast('🔥 Таймер углей обновлён'); paintTables(); }
+                    const countStr = prompt('Сколько кубиков угля докинули на стол?', '2');
+                    if (countStr === null) return;
+                    const res = window.VenueAPI.refillTableCoals(btn.dataset.id, countStr);
+                    if (window.UI) window.UI.toast('🔥 Списано ' + res.count + ' угл. (+' + res.extraCost + ' ₽ к себест.)');
+                    paintTables();
                 });
             });
 
@@ -248,32 +250,73 @@ window.renderVenueTab = function (container) {
     function renderReport() {
         clearTimer();
         const db = window.VenueAPI.load();
-        let rev = 0, cost = 0, bowls = 0;
+        let rev = 0, cost = 0, bowls = 0, totalGrams = 0, totalCoals = 0;
+        const byMaster = {};
 
         db.closedOrders.forEach(o => {
-            rev += Number(o.price) || 0;
-            cost += Number(o.cost) || 0;
-            bowls += Number(o.hookahs) || 1;
+            const oRev = Number(o.price) || 0;
+            const oCost = Number(o.cost) || 0;
+            const oBowls = Number(o.hookahs) || 1;
+            rev += oRev;
+            cost += oCost;
+            bowls += oBowls;
+            totalGrams += Number(o.grams) || 0;
+            totalCoals += Number(o.coals) || 0;
+
+            const mName = o.master || 'Мастер';
+            if (!byMaster[mName]) byMaster[mName] = { bowls: 0, rev: 0 };
+            byMaster[mName].bowls += oBowls;
+            byMaster[mName].rev += oRev;
         });
+
+        const masterStatsHtml = Object.keys(byMaster).length > 0
+            ? Object.keys(byMaster).map(m =>
+                '<div class="flex items-center justify-between" style="padding:7px 0;border-bottom:1px dashed #1e293b;font-size:13px;">' +
+                    '<span style="color:#f8fafc;">👨‍🍳 ' + m + ' — <strong>' + byMaster[m].bowls + ' кальянов</strong></span>' +
+                    '<strong style="color:#10b981;">' + byMaster[m].rev + ' ₽</strong>' +
+                '</div>'
+            ).join('')
+            : '<div style="font-size:13px;color:#94a3b8;">Закрытых счетов за смену пока нет.</div>';
 
         const box = 'background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;';
         subContainer.innerHTML =
             '<section class="card" style="border-color:rgba(245,158,11,0.35);">' +
-                '<h3>📊 Сводка по закрытым столам</h3>' +
+                '<h3>📊 Отчёт смены (закрытые столы)</h3>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
                     '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Выручка</div><div style="font-size:16px;font-weight:800;color:#10b981;">' + rev + ' ₽</div></div>' +
-                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Расход (себест.)</div><div style="font-size:16px;font-weight:800;color:#f43f5e;">−' + cost + ' ₽</div></div>' +
+                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Себестоимость</div><div style="font-size:16px;font-weight:800;color:#f43f5e;">−' + cost + ' ₽</div></div>' +
+                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Расход табака</div><div style="font-size:15px;font-weight:700;color:#e2e8f0;">' + Math.round(totalGrams) + ' г</div></div>' +
+                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Расход угля</div><div style="font-size:15px;font-weight:700;color:#38bdf8;">' + totalCoals + ' шт.</div></div>' +
                 '</div>' +
-                '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Чистая прибыль (' + bowls + ' кальянов)</div><div style="font-size:18px;font-weight:800;color:#F59E0B;">' + (rev - cost) + ' ₽</div></div>' +
+                '<div style="' + box + ';margin-bottom:10px;">' +
+                    '<div style="font-size:11px;color:#94a3b8;">Чистая прибыль (' + bowls + ' кальянов)</div>' +
+                    '<div style="font-size:18px;font-weight:800;color:#F59E0B;">' + (rev - cost) + ' ₽</div>' +
+                '</div>' +
+                '<button type="button" id="v-clear-shift" class="w-full" style="background:rgba(127,29,29,0.35);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);padding:8px;font-size:12px;">🗑 Закрыть смену (обнулить отчёт)</button>' +
             '</section>' +
+
             '<section class="card">' +
-                '<h3>⚙️ Тарифы заведения по умолчанию</h3>' +
+                '<h3>Выработка по мастерам</h3>' +
+                masterStatsHtml +
+            '</section>' +
+
+            '<section class="card">' +
+                '<h3>⚙️ Базовые тарифы по умолчанию</h3>' +
                 '<div class="flex gap-2 mb-2">' +
                     '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Цена кальяна (₽)</div><input type="number" id="v-def-price" value="' + db.defaultPrice + '"></div>' +
-                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Себестоимость (₽)</div><input type="number" id="v-def-cost" value="' + db.defaultCost + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Запасная себест. (₽)</div><input type="number" id="v-def-cost" value="' + db.defaultCost + '"></div>' +
                 '</div>' +
                 '<button type="button" id="v-save-tariffs" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">Сохранить тарифы</button>' +
             '</section>';
+
+        document.getElementById('v-clear-shift').addEventListener('click', () => {
+            if (!confirm('Обнулить историю закрытых столов за текущую смену?')) return;
+            const d = window.VenueAPI.load();
+            d.closedOrders = [];
+            window.VenueAPI.save(d);
+            if (window.UI) window.UI.toast('✅ Отчёт смены очищен');
+            renderReport();
+        });
 
         document.getElementById('v-save-tariffs').addEventListener('click', () => {
             const d = window.VenueAPI.load();

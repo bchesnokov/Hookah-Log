@@ -318,6 +318,38 @@ window.renderConstructorTab = function (container) {
         addMixRow(remainder, false);
     });
 
+    if (draft && Array.isArray(draft.mix) && draft.mix.length > 0) {
+        draft.mix.forEach((item, idx) => {
+            addMixRow(item.percent || 50, idx === 0);
+            const rows = mixContainer.querySelectorAll('.mix-item');
+            const lastRow = rows[rows.length - 1];
+            const brandSel = lastRow.querySelector('.mix-brand');
+            const tasteSel = lastRow.querySelector('.mix-taste');
+            const customInp = lastRow.querySelector('.mix-custom');
+
+            if (!window.TOBACCO_CATALOG[item.brand]) {
+                const opt = document.createElement('option');
+                opt.value = item.brand;
+                opt.textContent = item.brand;
+                brandSel.appendChild(opt);
+            }
+            brandSel.value = item.brand;
+            brandSel.dispatchEvent(new Event('change'));
+
+            const catalogTastes = window.TOBACCO_CATALOG[item.brand] || [];
+            if (catalogTastes.includes(item.taste)) {
+                tasteSel.value = item.taste;
+            } else {
+                tasteSel.value = 'custom_input';
+                tasteSel.dispatchEvent(new Event('change'));
+                customInp.value = item.taste;
+            }
+        });
+        recalcTotal();
+    } else {
+        addMixRow(100, true);
+    }
+
     document.getElementById('save-mix-btn').addEventListener('click', () => {
         const rows = mixContainer.querySelectorAll('.mix-item');
         const mixItems = [];
@@ -386,11 +418,13 @@ window.renderConstructorTab = function (container) {
             const realCost = window.VenueAPI.deductMixFromWarehouse(mixItems, bowlW, coalsUsed);
             const mixSummary = mixItems.map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
 
-            if (tableId) {
-                window.VenueAPI.assignMixToTable(tableId, mixSummary, masterName, guests, price, realCost);
-                window.UI.toast('🏢 Забивка на столе! Себестоимость: ' + realCost + ' ₽');
-            } else {
-                window.UI.toast('📦 Списано со склада (себестоимость: ' + realCost + ' ₽)');
+            window.VenueAPI.assignMixToTable(tableId, mixSummary, masterName, guests, price, realCost, bowlW, coalsUsed);
+            window.UI.toast('🏢 Забивка на столе! Себест: ' + realCost + ' ₽');
+
+            const venueTab = document.querySelector('.tab[data-tab="venue"]');
+            if (venueTab) {
+                venueTab.click();
+                return;
             }
         } else {
             window.UI.toast('✅ Забивка сохранена в Журнал!');
@@ -399,55 +433,4 @@ window.renderConstructorTab = function (container) {
         const journalTab = document.querySelector('.tab[data-tab="journal"]');
         if (journalTab) journalTab.click();
     });
-
-    if (draft && Array.isArray(draft.mix) && draft.mix.length > 0) {
-        draft.mix.forEach((item, idx) => {
-            addMixRow(item.percent || 50, idx === 0);
-            const rows = mixContainer.querySelectorAll('.mix-item');
-            const lastRow = rows[rows.length - 1];
-            const brandSel = lastRow.querySelector('.mix-brand');
-            const tasteSel = lastRow.querySelector('.mix-taste');
-            const customInp = lastRow.querySelector('.mix-custom');
-
-            if (!window.TOBACCO_CATALOG[item.brand]) {
-                const opt = document.createElement('option');
-                opt.value = item.brand;
-                opt.textContent = item.brand;
-                brandSel.appendChild(opt);
-            }
-            brandSel.value = item.brand;
-            brandSel.dispatchEvent(new Event('change'));
-
-            const catalogTastes = window.TOBACCO_CATALOG[item.brand] || [];
-            if (catalogTastes.includes(item.taste)) {
-                tasteSel.value = item.taste;
-            } else {
-                tasteSel.value = 'custom_input';
-                tasteSel.dispatchEvent(new Event('change'));
-                customInp.value = item.taste;
-            }
-        });
-
-        if (draft.setup) {
-            const setSelectVal = (id, val) => {
-                const el = document.getElementById(id);
-                if (!el || !val) return;
-                if (!Array.from(el.options).some(o => o.value === val)) {
-                    const opt = document.createElement('option');
-                    opt.value = val;
-                    opt.textContent = val;
-                    el.appendChild(opt);
-                }
-                el.value = val;
-            };
-            setSelectVal('setup-hookah', draft.setup.hookah);
-            setSelectVal('setup-bowl', draft.setup.bowl);
-            setSelectVal('setup-packing', draft.setup.packing);
-            setSelectVal('setup-heat', draft.setup.heat);
-            setSelectVal('setup-coals', draft.setup.coals);
-        }
-        runHistoryCheck();
-    } else {
-        addMixRow(100, true);
-    }
 };
