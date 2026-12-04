@@ -93,8 +93,8 @@ window.SettingsUI = {
                       '<input type="email" id="cld-email" placeholder="Ваш email для входа" class="flex-1" style="padding:8px !important;font-size:13px !important;">' +
                       '<button type="button" id="cld-send-code" style="background:#F59E0B;color:#0B0F19;font-weight:700;padding:8px 12px;border-radius:10px;font-size:12px;">Код</button>' +
                   '</div>' +
-                  '<div id="cld-step-otp" class="hidden flex gap-2 mt-2">' +
-                      '<input type="text" id="cld-code" inputmode="numeric" maxlength="6" placeholder="6-значный код из письма" class="flex-1" style="padding:8px !important;font-size:13px !important;">' +
+                  '<div id="cld-step-otp" class="hidden flex gap-2" style="margin-top:8px;">' +
+                      '<input type="text" id="cld-code" inputmode="numeric" maxlength="10" placeholder="Код из письма" class="flex-1" style="padding:8px !important;font-size:13px !important;">' +
                       '<button type="button" id="cld-verify" style="background:#10b981;color:#0B0F19;font-weight:700;padding:8px 12px;border-radius:10px;font-size:12px;">Войти</button>' +
                   '</div>' +
               '</div>';
