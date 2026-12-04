@@ -99,16 +99,6 @@ window.SettingsUI = {
                   '</div>' +
               '</div>';
 
-        const venueSettingsHtml = isPro
-            ? '<div class="flex items-center justify-between mb-3" style="background:#0B0F19;padding:10px 12px;border-radius:12px;border:1px solid rgba(245,158,11,0.35);">' +
-                  '<div>' +
-                      '<div style="font-size:14px;font-weight:600;color:#f8fafc;">Вес стандартной чаши (г)</div>' +
-                      '<div style="font-size:11px;color:#94a3b8;">Расчёт граммовки в Конструкторе</div>' +
-                  '</div>' +
-                  '<input type="number" id="cfg-weight" min="8" max="40" value="' + (cfg.bowlWeight || 18) + '" style="width:68px !important;text-align:center;padding:6px;">' +
-              '</div>'
-            : '';
-
         const overlay = document.createElement('div');
         overlay.id = 'settings-modal';
         overlay.style.cssText =
@@ -135,7 +125,6 @@ window.SettingsUI = {
                         '</button>' +
                     '</div>' +
                 '</div>' +
-                venueSettingsHtml +
                 '<div class="flex items-center justify-between mb-3" style="background:#0B0F19;padding:10px 12px;border-radius:12px;border:1px solid #1e293b;">' +
                     '<div>' +
                         '<div style="font-size:14px;font-weight:600;color:#f8fafc;">Тактильный отклик</div>' +

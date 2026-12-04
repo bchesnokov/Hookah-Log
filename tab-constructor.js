@@ -1,9 +1,8 @@
 window.renderConstructorTab = function (container) {
     const db = window.StorageAPI.load();
     const draft = window.StorageAPI.consumeDraftMix();
-
     const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
-    const defaultBowlW = (window.SettingsUI && window.SettingsUI.get().bowlWeight) || 18;
+    const defaultBowlW = (isVenue && window.VenueAPI && window.VenueAPI.load().defaultBowlWeight) || 18;
     let venueBlockHtml = '';
 
     if (isVenue && window.VenueAPI) {

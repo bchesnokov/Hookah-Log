@@ -301,12 +301,13 @@ window.renderVenueTab = function (container) {
             '</section>' +
 
             '<section class="card">' +
-                '<h3>⚙️ Базовые тарифы по умолчанию</h3>' +
+                '<h3>⚙️ Тарифы и стандарты заведения</h3>' +
                 '<div class="flex gap-2 mb-2">' +
-                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Цена кальяна (₽)</div><input type="number" id="v-def-price" value="' + db.defaultPrice + '"></div>' +
-                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Запасная себест. (₽)</div><input type="number" id="v-def-cost" value="' + db.defaultCost + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Цена (₽)</div><input type="number" id="v-def-price" value="' + db.defaultPrice + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Себест. (₽)</div><input type="number" id="v-def-cost" value="' + db.defaultCost + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Чаша (г)</div><input type="number" id="v-def-weight" value="' + (db.defaultBowlWeight || 18) + '" min="8" max="40"></div>' +
                 '</div>' +
-                '<button type="button" id="v-save-tariffs" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">Сохранить тарифы</button>' +
+                '<button type="button" id="v-save-tariffs" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">Сохранить стандарты</button>' +
             '</section>';
 
         document.getElementById('v-clear-shift').addEventListener('click', () => {
@@ -322,8 +323,9 @@ window.renderVenueTab = function (container) {
             const d = window.VenueAPI.load();
             d.defaultPrice = parseInt(document.getElementById('v-def-price').value, 10) || 1500;
             d.defaultCost = parseInt(document.getElementById('v-def-cost').value, 10) || 260;
+            d.defaultBowlWeight = Math.max(8, Math.min(40, parseInt(document.getElementById('v-def-weight').value, 10) || 18));
             window.VenueAPI.save(d);
-            if (window.UI) window.UI.toast('✅ Тарифы сохранены');
+            if (window.UI) window.UI.toast('✅ Стандарты заведения сохранены');
             renderReport();
         });
     }
