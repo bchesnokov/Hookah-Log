@@ -89,11 +89,14 @@ window.SettingsUI = {
               '</div>'
             : '<div style="background:#0B0F19;padding:12px;border-radius:14px;border:1px solid #1e293b;margin-bottom:12px;">' +
                   '<div style="font-size:13px;font-weight:700;color:#f8fafc;margin-bottom:6px;">☁️ Облачный аккаунт</div>' +
-                  '<div class="flex gap-2">' +
+                  '<div id="cld-step-email" class="flex gap-2">' +
                       '<input type="email" id="cld-email" placeholder="Ваш email для входа" class="flex-1" style="padding:8px !important;font-size:13px !important;">' +
-                      '<button type="button" id="cld-send-code" style="background:#F59E0B;color:#0B0F19;font-weight:700;padding:8px 12px;border-radius:10px;font-size:12px;">Войти</button>' +
+                      '<button type="button" id="cld-send-code" style="background:#F59E0B;color:#0B0F19;font-weight:700;padding:8px 12px;border-radius:10px;font-size:12px;">Код</button>' +
                   '</div>' +
-                  '<div style="font-size:11px;color:#94a3b8;margin-top:6px;">Отправим ссылку для мгновенного входа на почту</div>' +
+                  '<div id="cld-step-otp" class="hidden flex gap-2 mt-2">' +
+                      '<input type="text" id="cld-code" inputmode="numeric" maxlength="6" placeholder="6-значный код из письма" class="flex-1" style="padding:8px !important;font-size:13px !important;">' +
+                      '<button type="button" id="cld-verify" style="background:#10b981;color:#0B0F19;font-weight:700;padding:8px 12px;border-radius:10px;font-size:12px;">Войти</button>' +
+                  '</div>' +
               '</div>';
 
         const venueSettingsHtml = isPro
@@ -162,11 +165,26 @@ window.SettingsUI = {
                 sendBtn.disabled = true;
                 try {
                     await window.CloudAPI.sendOtp(email);
-                    if (window.UI) window.UI.toast('✉️ Ссылка для входа отправлена на почту!');
+                    overlay.querySelector('#cld-step-otp').classList.remove('hidden');
+                    if (window.UI) window.UI.toast('✉️ 6-значный код отправлен на почту!');
                 } catch (e) {
                     if (window.UI) window.UI.toast(e.message, true);
                 } finally {
                     sendBtn.disabled = false;
+                }
+            });
+
+            overlay.querySelector('#cld-verify').addEventListener('click', async () => {
+                const email = overlay.querySelector('#cld-email').value.trim();
+                const code = overlay.querySelector('#cld-code').value.trim();
+                if (!email || !code) return;
+                try {
+                    await window.CloudAPI.verifyOtp(email, code);
+                    if (window.UI) window.UI.toast('✅ Вход выполнен!');
+                    close();
+                    this.open();
+                } catch (e) {
+                    if (window.UI) window.UI.toast(e.message, true);
                 }
             });
         }
