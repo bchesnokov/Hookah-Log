@@ -32,9 +32,15 @@ window.CloudAPI = {
         const res = await fetch(this.URL + '/auth/v1/otp', {
             method: 'POST',
             headers: this.headers(false),
-            body: JSON.stringify({ email: email.trim(), create_user: true })
+            body: JSON.stringify({
+                email: email.trim(),
+                create_user: true
+            })
         });
-        if (!res.ok) throw new Error('Не удалось отправить код на почту');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.msg || data.error_description || data.message || ('Ошибка ' + res.status));
+        }
         return true;
     },
 
