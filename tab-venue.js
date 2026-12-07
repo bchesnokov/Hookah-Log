@@ -30,6 +30,7 @@ window.renderVenueTab = function (container) {
     function renderTables() {
         clearTimer();
         subContainer.innerHTML =
+            '<div id="v-qr-inbox"></div>' +
             '<section class="card">' +
                 '<h3>+ Добавить стол в зал</h3>' +
                 '<div class="flex gap-2">' +
@@ -40,6 +41,166 @@ window.renderVenueTab = function (container) {
             '<div id="v-tables-list"></div>';
 
         const listEl = document.getElementById('v-tables-list');
+        const inboxEl = document.getElementById('v-qr-inbox');
+
+        async function loadQrInbox() {
+            if (!window.CloudAPI || !window.CloudAPI.getSession()) return;
+            const orders = await window.CloudAPI.fetchQrOrders().catch(() => []);
+            if (!orders || orders.length === 0) {
+                inboxEl.innerHTML = '';
+                return;
+            }
+            inboxEl.innerHTML =
+                '<section class="card" style="border-color:#38bdf8;background:rgba(14,116,144,0.18);">' +
+                    '<h3 style="color:#38bdf8;">📲 Заказы и отзывы с QR-меню (' + orders.length + ')</h3>' +
+                    orders.map(o =>
+                        '<div style="background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px;">' +
+                            '<div class="flex items-center justify-between mb-1">' +
+                                '<strong style="color:#F59E0B;font-size:14px;">🪑 ' + o.table_name + '</strong>' +
+                                '<button type="button" class="qr-done-btn" data-oid="' + o.id + '" style="background:#065f46;color:#ecfdf5;padding:4px 10px;font-size:11px;border-radius:8px;font-weight:700;">✓ Принято</button>' +
+                            '</div>' +
+                            '<div style="font-size:13px;color:#f8fafc;">' + o.guest_mix + '</div>' +
+                            (o.comment ? '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">💬 ' + o.comment + '</div>' : '') +
+                        '</div>'
+                    ).join('') +
+                '</section>';
+
+            inboxEl.querySelectorAll('.qr-done-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    await window.CloudAPI.completeQrOrder(btn.dataset.oid);
+                    if (window.UI) window.UI.toast('✅ Отмечено как выполненное');
+                    loadQrInbox();
+                });
+            });
+        }
+
+        function buildQrDataUrl(text) {
+            if (typeof QRCode === 'function') {
+                const svgStr = new QRCode({
+                    content: text,
+                    width: 260,
+                    height: 260,
+                    padding: 1,
+                    color: '#000000',
+                    background: '#ffffff',
+                    ecl: 'M'
+                }).svg();
+                return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+            }
+            return '';
+        }
+
+        function downloadTableFlyer(tableName, qrDataUrl) {
+            const w = 800;
+            const h = 1100;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            // Тёмный премиальный фон флаера
+            const bg = ctx.createLinearGradient(0, 0, w, h);
+            bg.addColorStop(0, '#0B0F19');
+            bg.addColorStop(1, '#111827');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+
+            // Золотая рамка
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.roundRect(36, 36, w - 72, h - 72, 36);
+            ctx.stroke();
+
+            // Заголовок
+            ctx.fillStyle = '#F59E0B';
+            ctx.font = 'bold 42px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('КАЛЬЯННОЕ МЕНЮ', w / 2, 130);
+
+            // Номер стола
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px sans-serif';
+            ctx.fillText(tableName.toUpperCase(), w / 2, 205);
+
+            // Подложка под QR
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(175, 260, 450, 450, 28);
+            ctx.fill();
+
+            const img = new Image();
+            img.onload = () => {
+                ctx.drawImage(img, 200, 285, 400, 400);
+
+                // Инструкция для гостя внизу
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 30px sans-serif';
+                ctx.fillText('Отсканируйте камеру телефона', w / 2, 790);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '25px sans-serif';
+                ctx.fillText('• Выберите вкусы из наличия на складе', w / 2, 850);
+                ctx.fillText('• Закажите топ-микс от наших мастеров', w / 2, 895);
+                ctx.fillText('• Оставьте отзыв о кальяне', w / 2, 940);
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '22px sans-serif';
+                ctx.fillText('Кальянщик • Интерактивное меню', w / 2, 1020);
+
+                canvas.toBlob((blob) => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'flyer-' + tableName.replace(/\s+/g, '-') + '.png';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    if (window.UI) window.UI.toast('🖨 Флаер для ' + tableName + ' сохранён!');
+                }, 'image/png');
+            };
+            img.src = qrDataUrl;
+        }
+
+        function showTableQrModal(tableName) {
+            const sess = window.CloudAPI ? window.CloudAPI.getSession() : null;
+            if (!sess || !sess.user) {
+                if (window.UI) window.UI.toast('⚠️ Сначала войдите в Облачный аккаунт в Настройках!', true);
+                return;
+            }
+            const baseUrl = window.location.origin + window.location.pathname;
+            const qrLink = baseUrl + '#qr=' + sess.user.id + '&table=' + encodeURIComponent(tableName);
+            const qrDataUrl = buildQrDataUrl(qrLink);
+
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;z-index:96;background:rgba(2,6,23,0.86);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+            modal.innerHTML =
+                '<div style="width:100%;max-width:360px;background:#0f172a;border:1px solid #334155;border-radius:22px;padding:20px;text-align:center;">' +
+                    '<h3 style="margin:0 0 6px 0;color:#F59E0B;">QR-меню: ' + tableName + '</h3>' +
+                    '<p style="font-size:12px;color:#94a3b8;margin:0 0 14px 0;">Скачайте готовый флаер для печати или отправьте ссылку</p>' +
+                    '<div style="background:#ffffff;padding:12px;border-radius:16px;display:inline-block;margin-bottom:14px;">' +
+                        (qrDataUrl
+                            ? '<img src="' + qrDataUrl + '" alt="QR" style="width:200px;height:200px;display:block;">'
+                            : '<div style="width:200px;height:200px;display:flex;align-items:center;justify-content:center;color:#0f172a;font-size:12px;">Подключите qrcode.min.js</div>') +
+                    '</div>' +
+                    '<button type="button" id="qr-dl-flyer" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:11px;border-radius:12px;font-size:13px;">🖨 Скачать флаер для печати (PNG)</button>' +
+                    '<div class="flex gap-2">' +
+                        '<button type="button" id="qr-copy-link" class="flex-1" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;font-weight:700;padding:9px;border-radius:12px;font-size:12px;">🔗 Ссылка</button>' +
+                        '<button type="button" id="qr-modal-close" style="background:#1e293b;color:#cbd5e1;padding:9px 14px;border-radius:12px;font-size:12px;">Закрыть</button>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+            modal.querySelector('#qr-modal-close').addEventListener('click', () => modal.remove());
+            modal.querySelector('#qr-dl-flyer').addEventListener('click', () => {
+                if (qrDataUrl) downloadTableFlyer(tableName, qrDataUrl);
+            });
+            modal.querySelector('#qr-copy-link').addEventListener('click', async () => {
+                await navigator.clipboard.writeText(qrLink).catch(() => {});
+                if (window.UI) window.UI.toast('🔗 Ссылка для ' + tableName + ' скопирована!');
+            });
+        }
 
         document.getElementById('v-create-table-btn').addEventListener('click', () => {
             const name = document.getElementById('v-new-table-name').value.trim();
@@ -51,7 +212,7 @@ window.renderVenueTab = function (container) {
             renderTables();
         });
 
-        function paintTables() {
+         function paintTables() {
             const db = window.VenueAPI.load();
             if (db.tables.length === 0) {
                 listEl.innerHTML = '<div class="card" style="text-align:center;color:#94a3b8;padding:20px;">Добавьте столы заведения выше.</div>';
@@ -88,6 +249,7 @@ window.renderVenueTab = function (container) {
                         '<div class="flex items-center justify-between">' +
                             '<div class="flex items-center gap-2"><strong style="font-size:16px;color:#ffffff;">' + t.name + '</strong>' + timerHtml + '</div>' +
                             '<div class="flex items-center gap-1">' +
+                                '<button type="button" class="t-qr-btn" data-name="' + t.name.replace(/"/g, '&quot;') + '" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 8px;font-size:11px;font-weight:700;border-radius:8px;">QR</button>' +
                                 '<button type="button" class="t-edit-btn" data-id="' + t.id + '" style="background:#1e293b;color:#94a3b8;padding:4px 8px;font-size:12px;border-radius:8px;">✎</button>' +
                                 '<button type="button" class="t-del-btn" data-id="' + t.id + '" style="background:rgba(127,29,29,0.35);color:#fca5a5;padding:4px 8px;font-size:12px;border-radius:8px;">✕</button>' +
                             '</div>' +
@@ -95,6 +257,10 @@ window.renderVenueTab = function (container) {
                     '</article>'
                 );
             }).join('');
+
+            listEl.querySelectorAll('.t-qr-btn').forEach(btn => {
+                btn.addEventListener('click', () => showTableQrModal(btn.dataset.name));
+            });
 
             listEl.querySelectorAll('.t-occupy-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -152,8 +318,13 @@ window.renderVenueTab = function (container) {
         }
 
         paintTables();
-        timerInterval = setInterval(paintTables, 30000);
+        loadQrInbox();
+        timerInterval = setInterval(() => {
+            paintTables();
+            loadQrInbox();
+        }, 20000);
     }
+	
     function renderMasters() {
         clearTimer();
         const db = window.VenueAPI.load();

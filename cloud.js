@@ -72,24 +72,36 @@ window.CloudAPI = {
             body: JSON.stringify([{ id: user.id, nickname: defaultNick }])
         });
     },
+	
     syncUp: async function () {
-        const sess = this.getSession();
+        let sess = this.getSession();
         if (!sess || !sess.user) throw new Error('Сначала войдите в аккаунт');
 
         const personalData = window.StorageAPI ? window.StorageAPI.load() : {};
         const venueData = window.VenueAPI ? window.VenueAPI.load() : {};
+        const payload = JSON.stringify([{
+            user_id: sess.user.id,
+            personal_data: personalData,
+            venue_data: venueData,
+            updated_at: new Date().toISOString()
+        }]);
 
-        const res = await fetch(this.URL + '/rest/v1/user_backups?on_conflict=user_id', {
+        let res = await fetch(this.URL + '/rest/v1/user_backups?on_conflict=user_id', {
             method: 'POST',
             headers: Object.assign({}, this.headers(true), { 'Prefer': 'resolution=merge-duplicates' }),
-            body: JSON.stringify([{
-                user_id: sess.user.id,
-                personal_data: personalData,
-                venue_data: venueData,
-                updated_at: new Date().toISOString()
-            }])
+            body: payload
         });
-        if (!res.ok) throw new Error('Ошибка сохранения в облако');
+
+        if (res.status === 401 && await this.refreshSession()) {
+            res = await fetch(this.URL + '/rest/v1/user_backups?on_conflict=user_id', {
+                method: 'POST',
+                headers: Object.assign({}, this.headers(true), { 'Prefer': 'resolution=merge-duplicates' }),
+                body: payload
+            });
+        }
+
+        if (!res.ok) throw new Error('Ошибка сохранения в облако (перезайдите в аккаунт)');
+        await this.publishVenueMenu();
         return true;
     },
 
@@ -97,10 +109,13 @@ window.CloudAPI = {
         const sess = this.getSession();
         if (!sess || !sess.user) throw new Error('Сначала войдите в аккаунт');
 
-        const res = await fetch(this.URL + '/rest/v1/user_backups?user_id=eq.' + sess.user.id + '&select=*', {
-            method: 'GET',
-            headers: this.headers(true)
-        });
+        const url = this.URL + '/rest/v1/user_backups?user_id=eq.' + sess.user.id + '&select=*';
+        let res = await fetch(url, { method: 'GET', headers: this.headers(true) });
+
+        if (res.status === 401 && await this.refreshSession()) {
+            res = await fetch(url, { method: 'GET', headers: this.headers(true) });
+        }
+
         const rows = await res.json();
         if (!res.ok) throw new Error('Ошибка загрузки из облака');
         if (!Array.isArray(rows) || rows.length === 0) return false;
@@ -113,6 +128,118 @@ window.CloudAPI = {
             window.VenueAPI.save(backup.venue_data);
         }
         return true;
+    },
+
+    publishVenueMenu: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return;
+
+        const wh = window.VenueAPI ? window.VenueAPI.getWarehouse() : { tobacco: [] };
+        const available = (wh.tobacco || [])
+            .filter(t => (Number(t.grams) || 0) >= 15)
+            .map(t => ({ brand: t.brand, taste: t.taste }));
+
+        const journal = window.StorageAPI ? (window.StorageAPI.load().journal || []) : [];
+        const topRecipes = journal
+            .filter(j => j.favorite || (j.ratings && j.ratings.overall >= 4))
+            .slice(0, 20)
+            .map(j => ({
+                id: j.id,
+                mix: j.mix,
+                note: j.note || '',
+                rating: j.ratings ? j.ratings.overall : 5
+            }));
+
+        await fetch(this.URL + '/rest/v1/venue_menus?on_conflict=venue_id', {
+            method: 'POST',
+            headers: Object.assign({}, this.headers(true), { 'Prefer': 'resolution=merge-duplicates' }),
+            body: JSON.stringify([{
+                venue_id: sess.user.id,
+                available_tobacco: available,
+                top_recipes: topRecipes,
+                updated_at: new Date().toISOString()
+            }])
+        });
+    },
+
+    fetchPublicMenu: async function (venueId) {
+        const res = await fetch(this.URL + '/rest/v1/venue_menus?venue_id=eq.' + encodeURIComponent(venueId) + '&select=*', {
+            method: 'GET',
+            headers: this.headers(false)
+        });
+        const rows = await res.json();
+        return (Array.isArray(rows) && rows.length > 0) ? rows[0] : null;
+    },
+
+    sendGuestOrder: async function (venueId, tableName, guestMix, comment, rating) {
+        const res = await fetch(this.URL + '/rest/v1/qr_orders', {
+            method: 'POST',
+            headers: this.headers(false),
+            body: JSON.stringify([{
+                venue_id: venueId,
+                table_name: tableName || 'Стол',
+                guest_mix: guestMix,
+                comment: comment || '',
+                rating: Number(rating) || 5,
+                status: 'new'
+            }])
+        });
+        if (!res.ok) throw new Error('Не удалось отправить заказ');
+        return true;
+    },
+
+    refreshSession: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.refresh_token) return false;
+
+        const res = await fetch(this.URL + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: this.headers(false),
+            body: JSON.stringify({ refresh_token: sess.refresh_token })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.access_token) {
+            this.saveSession(null);
+            return false;
+        }
+        this.saveSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || sess.refresh_token,
+            user: data.user || sess.user
+        });
+        return true;
+    },
+
+    fetchQrOrders: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return [];
+
+        const url = this.URL + '/rest/v1/qr_orders?venue_id=eq.' + sess.user.id + '&status=eq.new&order=created_at.desc';
+        let res = await fetch(url, { method: 'GET', headers: this.headers(true) });
+
+        if (res.status === 401) {
+            const refreshed = await this.refreshSession();
+            if (!refreshed) return [];
+            res = await fetch(url, { method: 'GET', headers: this.headers(true) });
+        }
+
+        const rows = await res.json().catch(() => []);
+        return Array.isArray(rows) ? rows : [];
+    },
+
+    completeQrOrder: async function (orderId) {
+        let res = await fetch(this.URL + '/rest/v1/qr_orders?id=eq.' + orderId, {
+            method: 'PATCH',
+            headers: this.headers(true),
+            body: JSON.stringify({ status: 'done' })
+        });
+        if (res.status === 401 && await this.refreshSession()) {
+            await fetch(this.URL + '/rest/v1/qr_orders?id=eq.' + orderId, {
+                method: 'PATCH',
+                headers: this.headers(true),
+                body: JSON.stringify({ status: 'done' })
+            });
+        }
     },
 
     deleteAccountData: async function () {
@@ -160,5 +287,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (e) {}
         }
     }
+	// Фоновая автосинхронизация витрины и склада для режима заведения (раз в 15 минут)
+	setInterval(() => {
+		const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
+		if (isVenue && window.CloudAPI && window.CloudAPI.getSession()) {
+			window.CloudAPI.syncUp().catch(() => {});
+		}
+	}, 15 * 60 * 1000);
 });
 

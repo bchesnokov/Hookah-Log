@@ -45,6 +45,9 @@ window.VenueAPI = {
         const db = this.load();
         db.warehouse = wh;
         this.save(db);
+        if (window.CloudAPI && window.CloudAPI.getSession()) {
+            window.CloudAPI.publishVenueMenu().catch(() => {});
+        }
     },
 
     deductMixFromWarehouse: function (mixItems, bowlWeight, coalCount) {
@@ -75,6 +78,9 @@ window.VenueAPI = {
         wh.consumables = c;
 
         this.saveWarehouse(wh);
+        if (window.CloudAPI && window.CloudAPI.getSession()) {
+            window.CloudAPI.publishVenueMenu().catch(() => {});
+        }
         return Math.round(totalCost);
     },
 
