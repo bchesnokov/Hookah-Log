@@ -18,6 +18,9 @@ window.SettingsUI = {
     applyMode: function () {
         const cfg = this.get();
         const isVenue = cfg.mode === 'venue';
+        const navGrid = document.querySelector('nav > div');
+        if (!navGrid) return;
+
         const subtitle = document.getElementById('header-subtitle');
         if (subtitle) {
             if (isVenue) {
@@ -31,37 +34,32 @@ window.SettingsUI = {
             }
         }
 
-        const navGrid = document.querySelector('nav > div');
-        if (!navGrid) return;
-		
         const invLabel = navGrid.querySelector('.tab[data-tab="inventory"] span');
-        if (invLabel) {
-            invLabel.textContent = isVenue ? 'Склад' : 'Полка';
-        }		
+        if (invLabel) invLabel.textContent = isVenue ? 'Склад' : 'Полка';
 
-        navGrid.style.gridTemplateColumns = isVenue ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)';
-        let venueTab = navGrid.querySelector('.tab[data-tab="venue"]');
+        navGrid.style.gridTemplateColumns = 'repeat(5, 1fr)';
+        const oldExtra = navGrid.querySelector('.tab[data-tab="venue"], .tab[data-tab="friends"]');
+        const wasActive = oldExtra && oldExtra.classList.contains('active');
+        if (oldExtra) oldExtra.remove();
 
-        if (isVenue && !venueTab) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tab';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab' + (wasActive ? ' active' : '');
+
+        if (isVenue) {
             btn.dataset.tab = 'venue';
             btn.innerHTML =
                 '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-                    '<rect x="3" y="4" width="18" height="14" rx="2"/>' +
-                    '<line x1="8" y1="21" x2="16" y2="21"/>' +
-                    '<line x1="12" y1="18" x2="12" y2="21"/>' +
-                '</svg>' +
-                '<span>Столы</span>';
-            navGrid.appendChild(btn);
-        } else if (!isVenue && venueTab) {
-            if (venueTab.classList.contains('active')) {
-                const firstTab = navGrid.querySelector('.tab[data-tab="constructor"]');
-                if (firstTab) firstTab.click();
-            }
-            venueTab.remove();
+                    '<rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/>' +
+                '</svg><span>Столы</span>';
+        } else {
+            btn.dataset.tab = 'friends';
+            btn.innerHTML =
+                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+                    '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' +
+                '</svg><span>Тусовка</span>';
         }
+        navGrid.appendChild(btn);
     },
 
     open: function () {

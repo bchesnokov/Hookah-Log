@@ -66,9 +66,9 @@ window.CloudAPI = {
     ensureProfile: async function (user) {
         if (!user || !user.id) return;
         const defaultNick = (user.email || 'user').split('@')[0];
-        await fetch(this.URL + '/rest/v1/profiles?on_conflict=id', {
+        await this.authFetch('/rest/v1/profiles?on_conflict=id', {
             method: 'POST',
-            headers: Object.assign({}, this.headers(true), { 'Prefer': 'resolution=ignore-duplicates' }),
+            headers: { 'Prefer': 'resolution=ignore-duplicates' },
             body: JSON.stringify([{ id: user.id, nickname: defaultNick }])
         });
     },
@@ -210,36 +210,111 @@ window.CloudAPI = {
         return true;
     },
 
-    fetchQrOrders: async function () {
-        const sess = this.getSession();
-        if (!sess || !sess.user) return [];
-
-        const url = this.URL + '/rest/v1/qr_orders?venue_id=eq.' + sess.user.id + '&status=eq.new&order=created_at.desc';
-        let res = await fetch(url, { method: 'GET', headers: this.headers(true) });
-
-        if (res.status === 401) {
-            const refreshed = await this.refreshSession();
-            if (!refreshed) return [];
-            res = await fetch(url, { method: 'GET', headers: this.headers(true) });
+    authFetch: async function (path, options) {
+        const opts = Object.assign({ method: 'GET' }, options);
+        opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
+        let res = await fetch(this.URL + path, opts);
+        if (res.status === 401 && await this.refreshSession()) {
+            opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
+            res = await fetch(this.URL + path, opts);
         }
-
-        const rows = await res.json().catch(() => []);
-        return Array.isArray(rows) ? rows : [];
+        return res;
     },
 
-    completeQrOrder: async function (orderId) {
-        let res = await fetch(this.URL + '/rest/v1/qr_orders?id=eq.' + orderId, {
+    getMyProfile: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return null;
+        await this.ensureProfile(sess.user);
+        const res = await this.authFetch('/rest/v1/profiles?id=eq.' + sess.user.id + '&select=*');
+        const rows = await res.json().catch(() => []);
+        return (Array.isArray(rows) && rows.length > 0) ? rows[0] : null;
+    },
+
+    updateNickname: async function (newNick) {
+        const sess = this.getSession();
+        if (!sess || !sess.user || !newNick.trim()) return false;
+        const res = await this.authFetch('/rest/v1/profiles?id=eq.' + sess.user.id, {
             method: 'PATCH',
-            headers: this.headers(true),
-            body: JSON.stringify({ status: 'done' })
+            body: JSON.stringify({ nickname: newNick.trim() })
         });
-        if (res.status === 401 && await this.refreshSession()) {
-            await fetch(this.URL + '/rest/v1/qr_orders?id=eq.' + orderId, {
-                method: 'PATCH',
-                headers: this.headers(true),
-                body: JSON.stringify({ status: 'done' })
-            });
-        }
+        if (!res.ok) throw new Error('Этот никнейм уже занят');
+        return true;
+    },
+
+    addFriendByQuery: async function (query) {
+        const sess = this.getSession();
+        if (!sess || !sess.user) throw new Error('Войдите в облачный аккаунт');
+        const q = query.trim();
+        if (!q) return;
+
+        const res = await this.authFetch(
+            '/rest/v1/profiles?or=(nickname.ilike.' + encodeURIComponent(q) + ',friend_code.eq.' + encodeURIComponent(q.toLowerCase()) + ')&select=*'
+        );
+        const users = await res.json().catch(() => []);
+        if (!Array.isArray(users) || users.length === 0) throw new Error('Пользователь не найден');
+
+        const target = users[0];
+        if (target.id === sess.user.id) throw new Error('Нельзя добавить самого себя');
+
+        const addRes = await this.authFetch('/rest/v1/friendships', {
+            method: 'POST',
+            body: JSON.stringify([{ user_id: sess.user.id, friend_id: target.id }])
+        });
+        if (!addRes.ok) throw new Error('Уже в друзьях или ошибка');
+        return target.nickname;
+    },
+
+    fetchFriendsFeed: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return { friends: [], posts: [] };
+
+        const fRes = await this.authFetch(
+            '/rest/v1/friendships?or=(user_id.eq.' + sess.user.id + ',friend_id.eq.' + sess.user.id + ')&select=*'
+        );
+        const fRows = await fRes.json().catch(() => []);
+        const friendIds = new Set([sess.user.id]);
+        (Array.isArray(fRows) ? fRows : []).forEach(r => {
+            friendIds.add(r.user_id);
+            friendIds.add(r.friend_id);
+        });
+
+        const idsList = Array.from(friendIds).join(',');
+        const pRes = await this.authFetch('/rest/v1/friend_posts?user_id=in.(' + idsList + ')&order=created_at.desc&limit=30');
+        const posts = await pRes.json().catch(() => []);
+
+        const profRes = await this.authFetch('/rest/v1/profiles?id=in.(' + idsList + ')&select=id,nickname,friend_code');
+        const profiles = await profRes.json().catch(() => []);
+
+        return {
+            friends: Array.isArray(profiles) ? profiles.filter(p => p.id !== sess.user.id) : [],
+            posts: Array.isArray(posts) ? posts : []
+        };
+    },
+
+    publishFriendPost: async function (entry) {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return;
+        const prof = await this.getMyProfile();
+        const nick = (prof && prof.nickname) ? prof.nickname : (sess.user.email || 'Друг').split('@')[0];
+
+        await this.authFetch('/rest/v1/friend_posts', {
+            method: 'POST',
+            body: JSON.stringify([{
+                user_id: sess.user.id,
+                author_nick: nick,
+                mix: entry.mix || [],
+                setup: entry.setup || {},
+                rating: (entry.ratings && entry.ratings.overall) ? entry.ratings.overall : 5,
+                note: entry.note || ''
+            }])
+        });
+    },
+
+    likeFriendPost: async function (postId, currentLikes) {
+        await this.authFetch('/rest/v1/friend_posts?id=eq.' + postId, {
+            method: 'PATCH',
+            body: JSON.stringify({ likes: (Number(currentLikes) || 0) + 1 })
+        });
     },
 
     deleteAccountData: async function () {

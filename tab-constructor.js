@@ -27,7 +27,18 @@ window.renderConstructorTab = function (container) {
                 '</div>' +
                 '<div><div style="font-size:11px;color:#94a3b8;margin-bottom:3px;">Гостей за столом</div><input type="number" id="v-order-guests" value="2" min="1" max="20"></div>' +
             '</section>';
+    }   
+	else if (window.CloudAPI && window.CloudAPI.getSession()) {
+        venueBlockHtml =
+            '<label class="card flex items-center justify-between" style="cursor:pointer;border-color:rgba(56,189,248,0.35);">' +
+                '<div>' +
+                    '<div style="font-size:14px;font-weight:700;color:#38bdf8;">👥 Поделиться в Тусовке</div>' +
+                    '<div style="font-size:11px;color:#94a3b8;">Опубликовать забивку в ленте друзей</div>' +
+                '</div>' +
+                '<input type="checkbox" id="share-friends-chk" checked style="width:20px !important;height:20px !important;accent-color:#F59E0B;">' +
+            '</label>';
     }
+
 
     const garageHookahs = (db.garage.hookahs || []).map(h => h.name);
     const allHookahs = [...new Set([...garageHookahs, ...window.DEFAULT_SETUP.hookahs])];
@@ -405,6 +416,11 @@ window.renderConstructorTab = function (container) {
         };
 
         window.StorageAPI.addMix(entry);
+		
+        const shareChk = document.getElementById('share-friends-chk');
+		if (shareChk && shareChk.checked && window.CloudAPI) {
+			window.CloudAPI.publishFriendPost(entry).catch(() => {});
+		}
 
         if (isVenue && window.VenueAPI) {
             const bowlW = parseFloat(document.getElementById('v-bowl-weight').value) || defaultBowlW;

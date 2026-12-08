@@ -114,6 +114,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.renderVenueTab(content);
                 }
                 break;
+			
+			case 'friends':
+                if (typeof window.renderFriendsTab === 'function') {
+                    window.renderFriendsTab(content);
+                }
+                break;
         }
     }
 
@@ -123,6 +129,10 @@ document.addEventListener('DOMContentLoaded', () => {
             switchTab(tabBtn.dataset.tab);
         }
     });
+
+    if (window.QrGuestUI && window.QrGuestUI.checkAndOpen()) {
+        return;
+    }
 
     switchTab('constructor');
 });
