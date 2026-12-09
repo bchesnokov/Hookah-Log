@@ -211,20 +211,29 @@ window.CloudAPI = {
     },
 
     authFetch: async function (path, options) {
-        const opts = Object.assign({ method: 'GET' }, options);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        const opts = Object.assign({ method: 'GET', signal: controller.signal }, options);
         opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
-        let res = await fetch(this.URL + path, opts);
-        if (res.status === 401 && await this.refreshSession()) {
-            opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
-            res = await fetch(this.URL + path, opts);
+        try {
+            let res = await fetch(this.URL + path, opts);
+            if (res.status === 401 && await this.refreshSession()) {
+                const ctrl2 = new AbortController();
+                const t2 = setTimeout(() => ctrl2.abort(), 7000);
+                opts.signal = ctrl2.signal;
+                opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
+                res = await fetch(this.URL + path, opts);
+                clearTimeout(t2);
+            }
+            return res;
+        } finally {
+            clearTimeout(timer);
         }
-        return res;
     },
 
     getMyProfile: async function () {
         const sess = this.getSession();
         if (!sess || !sess.user) return null;
-        await this.ensureProfile(sess.user);
         const res = await this.authFetch('/rest/v1/profiles?id=eq.' + sess.user.id + '&select=*');
         const rows = await res.json().catch(() => []);
         return (Array.isArray(rows) && rows.length > 0) ? rows[0] : null;

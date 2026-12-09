@@ -17,8 +17,31 @@ window.renderFriendsTab = async function (container) {
 
     container.innerHTML = '<div class="card" style="text-align:center;padding:24px;color:#94a3b8;">⏳ Загружаем ленту друзей...</div>';
 
-    const myProf = await window.CloudAPI.getMyProfile().catch(() => null);
-    const feed = await window.CloudAPI.fetchFriendsFeed().catch(() => ({ friends: [], posts: [] }));
+    let myProf = null;
+    let feed = { friends: [], posts: [] };
+    try {
+        [myProf, feed] = await Promise.all([
+            window.CloudAPI.getMyProfile(),
+            window.CloudAPI.fetchFriendsFeed()
+        ]);
+        localStorage.setItem('hookah_friends_cache', JSON.stringify({ myProf, feed }));
+    } catch (e) {
+        const cached = JSON.parse(localStorage.getItem('hookah_friends_cache') || 'null');
+        if (cached) {
+            myProf = cached.myProf;
+            feed = cached.feed;
+            if (window.UI) window.UI.toast('📡 Слабая сеть: показана сохранённая лента', true);
+        } else {
+            container.innerHTML =
+                '<div class="card" style="text-align:center;padding:24px;">' +
+                    '<h3 style="color:#f87171;">Нет связи с облаком</h3>' +
+                    '<p style="font-size:13px;color:#94a3b8;margin-bottom:14px;">Мобильный оператор ограничивает доступ к серверу или пропал интернет.</p>' +
+                    '<button type="button" id="fr-retry-btn" style="background:#F59E0B;color:#0B0F19;font-weight:700;padding:9px 16px;border-radius:10px;">🔄 Повторить</button>' +
+                '</div>';
+            document.getElementById('fr-retry-btn').addEventListener('click', () => window.renderFriendsTab(container));
+            return;
+        }
+    }
 
     const myNick = (myProf && myProf.nickname) ? myProf.nickname : (sess.user.email || 'user').split('@')[0];
     const myCode = (myProf && myProf.friend_code) ? myProf.friend_code : '------';
