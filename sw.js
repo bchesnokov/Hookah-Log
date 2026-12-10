@@ -21,7 +21,8 @@ const ASSETS = [
 	'./tab-warehouse.js',
 	'./cloud.js',
 	'./qr-guest.js',
-	'./tab-friends.js'
+	'./tab-friends.js',
+	'./privacy.html'
 ];
 
 self.addEventListener('install', (event) => {

@@ -136,7 +136,11 @@ window.SettingsUI = {
                 '<button type="button" id="cfg-check-update" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:11px;border-radius:12px;font-size:13px;font-weight:700;">' +
                     '🔄 Проверить обновления' +
                 '</button>' +
+                '<div style="text-align:center;margin-top:12px;">' +
+                    '<a href="./privacy.html" target="_blank" style="font-size:12px;color:#64748b;text-decoration:underline;">Политика конфиденциальности (18+)</a>' +
+                '</div>' +
             '</div>';
+
 
         document.body.appendChild(overlay);
 
