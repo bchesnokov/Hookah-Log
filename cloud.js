@@ -325,6 +325,23 @@ window.CloudAPI = {
             body: JSON.stringify({ likes: (Number(currentLikes) || 0) + 1 })
         });
     },
+	
+	fetchQrOrders: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return [];
+        const res = await this.authFetch(
+            '/rest/v1/qr_orders?venue_id=eq.' + sess.user.id + '&status=eq.new&order=created_at.desc'
+        );
+        const rows = await res.json().catch(() => []);
+        return Array.isArray(rows) ? rows : [];
+    },
+
+    completeQrOrder: async function (orderId) {
+        await this.authFetch('/rest/v1/qr_orders?id=eq.' + orderId, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'done' })
+        });
+    },
 
     deleteAccountData: async function () {
         const sess = this.getSession();

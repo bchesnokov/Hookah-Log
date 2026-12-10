@@ -84,6 +84,18 @@ Object.assign(window.TOBACCO_CATALOG, {
     "Fumari": [
         "White Gummi Bear", "Ambrosia", "Spiced Chai", "Blueberry Muffin", "Red Gummi Bear",
         "Tangelo", "Lemon Mint", "Prickly Pear", "Tropical Punch", "Mint Chocolate Chill"
+    ],
+	"Sarma": [
+        "Байкальский сбор", "Сибирская малина", "Лимонный леденец", "Дынный лимонад",
+        "Гранат", "Холодок", "Земляника", "Киви-яблоко"
+    ],
+    "Deus": [
+        "Grape Soda", "Lemon Pie", "Raspberry", "Cold Ice",
+        "Mango", "Pistachio", "Strawberry", "Cola"
+    ],
+    "Starline": [
+        "Бельгийские вафли", "Клубничный мильфей", "Малина", "Лимонный пай",
+        "Черника", "Манго-маракуйя", "Сливочный крем", "Хвоя"
     ]
 });
 
