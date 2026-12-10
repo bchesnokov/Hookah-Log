@@ -211,24 +211,30 @@ window.CloudAPI = {
     },
 
     authFetch: async function (path, options) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
-        const opts = Object.assign({ method: 'GET', signal: controller.signal }, options);
-        opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
-        try {
-            let res = await fetch(this.URL + path, opts);
-            if (res.status === 401 && await this.refreshSession()) {
-                const ctrl2 = new AbortController();
-                const t2 = setTimeout(() => ctrl2.abort(), 7000);
-                opts.signal = ctrl2.signal;
-                opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
-                res = await fetch(this.URL + path, opts);
-                clearTimeout(t2);
+        const doRequest = async () => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 7000);
+            const opts = Object.assign({ method: 'GET', signal: controller.signal }, options);
+            opts.headers = Object.assign({}, this.headers(true), opts.headers || {});
+            try {
+                return await fetch(this.URL + path, opts);
+            } finally {
+                clearTimeout(timer);
             }
-            return res;
-        } finally {
-            clearTimeout(timer);
+        };
+
+        let res;
+        try {
+            res = await doRequest();
+        } catch (err) {
+            await new Promise(r => setTimeout(r, 500));
+            res = await doRequest();
         }
+
+        if (res.status === 401 && await this.refreshSession()) {
+            res = await doRequest();
+        }
+        return res;
     },
 
     getMyProfile: async function () {
