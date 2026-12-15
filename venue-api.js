@@ -184,4 +184,39 @@ window.VenueAPI = {
         this.save(db);
         return rev;
     }
+	
+	isUnlocked: function () {
+        const db = this.load();
+        if (!db.adminPin) return true;
+        return sessionStorage.getItem('hookah_venue_unlocked') === '1';
+    },
+
+    checkPin: function (inputPin) {
+        const db = this.load();
+        if (!db.adminPin || String(inputPin).trim() === String(db.adminPin)) {
+            sessionStorage.setItem('hookah_venue_unlocked', '1');
+            return true;
+        }
+        return false;
+    },
+
+    lockAdmin: function () {
+        sessionStorage.removeItem('hookah_venue_unlocked');
+    },
+
+    requireAdmin: function (onSuccess) {
+        if (this.isUnlocked()) {
+            onSuccess();
+            return;
+        }
+        const pin = prompt('🔒 Введите 4-значный ПИН-код владельца:');
+        if (pin === null) return;
+        if (this.checkPin(pin)) {
+            if (window.UI) window.UI.toast('🔓 Доступ владельца открыт');
+            onSuccess();
+        } else {
+            if (window.UI) window.UI.toast('❌ Неверный ПИН-код', true);
+        }
+    }
+
 };

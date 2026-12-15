@@ -137,30 +137,31 @@ window.renderWarehouseTab = function (container) {
                 );
             }).join('');
 
-            listEl.querySelectorAll('.wh-edit-g').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const w = window.VenueAPI.getWarehouse();
-                    const item = w.tobacco.find(x => x.id === btn.dataset.id);
-                    if (!item) return;
-                    const nextG = prompt('Фактический остаток в граммах (' + item.brand + ' ' + item.taste + '):', item.grams);
-                    if (nextG !== null && !isNaN(parseFloat(nextG))) {
-                        item.grams = Math.max(0, Math.round(parseFloat(nextG) * 10) / 10);
-                        window.VenueAPI.saveWarehouse(w);
-                        updateTotalBadge();
-                        paintList();
-                    }
-                });
-            });
+			container.querySelectorAll('.wh-edit-btn').forEach(btn => {
+				btn.addEventListener('click', () => {
+					window.VenueAPI.requireAdmin(() => {
+						const w = window.VenueAPI.getWarehouse();
+						const item = w.tobacco.find(x => x.id === btn.dataset.id);
+						if (!item) return;
+						const nextG = prompt('Текущий остаток в граммах (' + item.brand + ' ' + item.taste + '):', item.grams);
+						if (nextG === null) return;
+						item.grams = Math.max(0, parseInt(nextG, 10) || 0);
+						window.VenueAPI.saveWarehouse(w);
+						window.renderWarehouseTab(container);
+					});
+				});
+			});
 
-            listEl.querySelectorAll('.wh-del-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const w = window.VenueAPI.getWarehouse();
-                    w.tobacco = w.tobacco.filter(x => x.id !== btn.dataset.id);
-                    window.VenueAPI.saveWarehouse(w);
-                    updateTotalBadge();
-                    paintList();
-                });
-            });
+			container.querySelectorAll('.wh-del-btn').forEach(btn => {
+				btn.addEventListener('click', () => {
+					window.VenueAPI.requireAdmin(() => {
+						const w = window.VenueAPI.getWarehouse();
+						w.tobacco = w.tobacco.filter(x => x.id !== btn.dataset.id);
+						window.VenueAPI.saveWarehouse(w);
+						window.renderWarehouseTab(container);
+					});
+				});
+			});
         }
 
         paintList();

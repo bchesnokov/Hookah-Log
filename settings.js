@@ -212,21 +212,35 @@ window.SettingsUI = {
         const logoutBtn = overlay.querySelector('#cld-logout');
         if (logoutBtn) {
             logoutBtn.addEventListener('click', () => {
-                window.CloudAPI.logout();
-                if (window.UI) window.UI.toast('Вы вышли из аккаунта');
-                close();
-                this.open();
+                const doLogout = () => {
+                    window.CloudAPI.logout();
+                    if (window.UI) window.UI.toast('Вы вышли из аккаунта');
+                    close();
+                    this.open();
+                };
+                if (isPro && window.VenueAPI) {
+                    window.VenueAPI.requireAdmin(doLogout);
+                } else {
+                    doLogout();
+                }
             });
         }
 
         const delAccBtn = overlay.querySelector('#cld-del');
         if (delAccBtn) {
-            delAccBtn.addEventListener('click', async () => {
-                if (!confirm('Удалить ваши облачные данные из базы?')) return;
-                await window.CloudAPI.deleteAccountData();
-                if (window.UI) window.UI.toast('🗑 Облачные данные удалены');
-                close();
-                this.open();
+            delAccBtn.addEventListener('click', () => {
+                const doDelete = async () => {
+                    if (!confirm('Удалить ваши облачные данные из базы?')) return;
+                    await window.CloudAPI.deleteAccountData();
+                    if (window.UI) window.UI.toast('🗑 Облачные данные удалены');
+                    close();
+                    this.open();
+                };
+                if (isPro && window.VenueAPI) {
+                    window.VenueAPI.requireAdmin(doDelete);
+                } else {
+                    doDelete();
+                }
             });
         }
 

@@ -421,54 +421,85 @@ window.renderVenueTab = function (container) {
     function renderReport() {
         clearTimer();
         const db = window.VenueAPI.load();
-        let rev = 0, cost = 0, bowls = 0, totalGrams = 0, totalCoals = 0;
-        const byMaster = {};
 
-        db.closedOrders.forEach(o => {
-            const oRev = Number(o.price) || 0;
-            const oCost = Number(o.cost) || 0;
-            const oBowls = Number(o.hookahs) || 1;
-            rev += oRev;
-            cost += oCost;
-            bowls += oBowls;
-            totalGrams += Number(o.grams) || 0;
-            totalCoals += Number(o.coals) || 0;
+        if (!window.VenueAPI.isUnlocked()) {
+            subContainer.innerHTML =
+                '<section class="card" style="text-align:center;padding:28px 18px;border-color:rgba(245,158,11,0.4);">' +
+                    '<div style="font-size:36px;margin-bottom:8px;">🔒</div>' +
+                    '<h3 style="margin:0 0 6px;color:#F59E0B;">Раздел защищён ПИН-кодом</h3>' +
+                    '<p style="font-size:13px;color:#94a3b8;margin-bottom:16px;">Финансовый отчёт смены и управление стандартами доступны только владельцу.</p>' +
+                    '<div style="max-width:220px;margin:0 auto 12px;">' +
+                        '<input type="password" id="v-pin-input" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:8px;font-weight:800;">' +
+                    '</div>' +
+                    '<button type="button" id="v-pin-unlock" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:10px 24px;border-radius:12px;">🔓 Разблокировать</button>' +
+                    '<button type="button" id="v-pin-reset-email" style="background:transparent;color:#94a3b8;font-size:12px;text-decoration:underline;padding:4px;">Забыли ПИН-код? Сбросить через почту</button>' +
+                '</section>';
 
-            const mName = o.master || 'Мастер';
-            if (!byMaster[mName]) byMaster[mName] = { bowls: 0, rev: 0 };
-            byMaster[mName].bowls += oBowls;
-            byMaster[mName].rev += oRev;
-        });
+            const inp = document.getElementById('v-pin-input');
+            const unlock = () => {
+                if (window.VenueAPI.checkPin(inp.value)) {
+                    if (window.UI) window.UI.toast('🔓 Доступ открыт');
+                    renderReport();
+                } else {
+                    inp.value = '';
+                    if (window.UI) window.UI.toast('❌ Неверный ПИН-код', true);
+                }
+            };
+            document.getElementById('v-pin-unlock').addEventListener('click', unlock);
+			inp.addEventListener('keyup', (e) => { if (e.key === 'Enter') unlock(); });
+			
+            document.getElementById('v-pin-reset-email').addEventListener('click', async () => {
+                const sess = window.CloudAPI ? window.CloudAPI.getSession() : null;
+                if (!sess || !sess.user || !sess.user.email) {
+                    if (window.UI) window.UI.toast('⚠️ Облачный аккаунт не привязан в Настройках', true);
+                    return;
+                }
+                if (!confirm('Отправить код для сброса ПИН-кода на ' + sess.user.email + '?')) return;
+                try {
+                    await window.CloudAPI.sendOtp(sess.user.email);
+                    const code = prompt('✉️ Введите код из письма, отправленного на ' + sess.user.email + ':');
+                    if (!code) return;
+                    await window.CloudAPI.verifyOtp(sess.user.email, code);
+                    const d = window.VenueAPI.load();
+                    d.adminPin = '';
+                    window.VenueAPI.save(d);
+                    sessionStorage.setItem('hookah_venue_unlocked', '1');
+                    if (window.UI) window.UI.toast('✅ ПИН-код сброшен! Задайте новый ниже.');
+                    renderReport();
+                } catch (e) {
+                    if (window.UI) window.UI.toast(e.message, true);
+                }
+            });
+			
+            return;
+        }
 
-        const masterStatsHtml = Object.keys(byMaster).length > 0
-            ? Object.keys(byMaster).map(m =>
-                '<div class="flex items-center justify-between" style="padding:7px 0;border-bottom:1px dashed #1e293b;font-size:13px;">' +
-                    '<span style="color:#f8fafc;">👨‍🍳 ' + m + ' — <strong>' + byMaster[m].bowls + ' кальянов</strong></span>' +
-                    '<strong style="color:#10b981;">' + byMaster[m].rev + ' ₽</strong>' +
-                '</div>'
-            ).join('')
-            : '<div style="font-size:13px;color:#94a3b8;">Закрытых счетов за смену пока нет.</div>';
+        const orders = db.closedOrders || [];
+        const totalRev = orders.reduce((s, o) => s + (o.price || 0), 0);
+        const totalCost = orders.reduce((s, o) => s + (o.cost || 0), 0);
+        const totalGrams = orders.reduce((s, o) => s + (o.grams || 0), 0);
+        const totalCoals = orders.reduce((s, o) => s + (o.coals || 0), 0);
+        const profit = totalRev - totalCost;
 
-        const box = 'background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;';
+        const lockBtnHtml = db.adminPin
+            ? '<button type="button" id="v-lock-now" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;">🔒 Заблокировать</button>'
+            : '';
+
         subContainer.innerHTML =
-            '<section class="card" style="border-color:rgba(245,158,11,0.35);">' +
-                '<h3>📊 Отчёт смены (закрытые столы)</h3>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
-                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Выручка</div><div style="font-size:16px;font-weight:800;color:#10b981;">' + rev + ' ₽</div></div>' +
-                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Себестоимость</div><div style="font-size:16px;font-weight:800;color:#f43f5e;">−' + cost + ' ₽</div></div>' +
-                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Расход табака</div><div style="font-size:15px;font-weight:700;color:#e2e8f0;">' + Math.round(totalGrams) + ' г</div></div>' +
-                    '<div style="' + box + '"><div style="font-size:11px;color:#94a3b8;">Расход угля</div><div style="font-size:15px;font-weight:700;color:#38bdf8;">' + totalCoals + ' шт.</div></div>' +
-                '</div>' +
-                '<div style="' + box + ';margin-bottom:10px;">' +
-                    '<div style="font-size:11px;color:#94a3b8;">Чистая прибыль (' + bowls + ' кальянов)</div>' +
-                    '<div style="font-size:18px;font-weight:800;color:#F59E0B;">' + (rev - cost) + ' ₽</div>' +
-                '</div>' +
-                '<button type="button" id="v-clear-shift" class="w-full" style="background:rgba(127,29,29,0.35);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);padding:8px;font-size:12px;">🗑 Закрыть смену (обнулить отчёт)</button>' +
-            '</section>' +
+            '<div class="flex items-center justify-between mb-2">' +
+                '<span style="font-size:12px;color:#10b981;font-weight:700;">' + (db.adminPin ? '🔓 Режим владельца активен' : '⚠️ ПИН-код защиты не задан') + '</span>' +
+                lockBtnHtml +
+            '</div>' +
 
             '<section class="card">' +
-                '<h3>Выработка по мастерам</h3>' +
-                masterStatsHtml +
+                '<h3>📊 Итоги текущей смены</h3>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">' +
+                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Выручка</div><strong style="font-size:18px;color:#f8fafc;">' + totalRev + ' ₽</strong></div>' +
+                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Чистая прибыль</div><strong style="font-size:18px;color:#10b981;">' + profit + ' ₽</strong></div>' +
+                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Расход табака</div><strong style="font-size:16px;color:#F59E0B;">' + totalGrams + ' г</strong></div>' +
+                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Расход углей</div><strong style="font-size:16px;color:#38bdf8;">' + totalCoals + ' шт</strong></div>' +
+                '</div>' +
+                '<button type="button" id="v-clear-shift" class="w-full" style="background:rgba(127,29,29,0.35);color:#fca5a5;border:1px solid rgba(248,113,113,0.3);padding:9px;font-size:13px;">🗑 Закрыть и обнулить смену</button>' +
             '</section>' +
 
             '<section class="card">' +
@@ -479,7 +510,25 @@ window.renderVenueTab = function (container) {
                     '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Чаша (г)</div><input type="number" id="v-def-weight" value="' + (db.defaultBowlWeight || 18) + '" min="8" max="40"></div>' +
                 '</div>' +
                 '<button type="button" id="v-save-tariffs" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">Сохранить стандарты</button>' +
+            '</section>' +
+
+            '<section class="card" style="border-color:rgba(56,189,248,0.35);">' +
+                '<h3>🔐 Защита отчёта и склада (ПИН-код)</h3>' +
+                '<p style="font-size:12px;color:#94a3b8;margin:0 0 10px;">Задайте 4 цифры, чтобы персонал не мог обнулить смену или удалить остатки со склада.</p>' +
+                '<div class="flex gap-2">' +
+                    '<input type="text" id="v-new-pin" inputmode="numeric" maxlength="4" placeholder="4 цифры (напр. 1234)" value="' + (db.adminPin || '') + '" class="flex-1">' +
+                    '<button type="button" id="v-save-pin" style="background:#38bdf8;color:#0B0F19;font-weight:800;padding:9px 14px;border-radius:12px;">Сохранить</button>' +
+                '</div>' +
             '</section>';
+
+        const lockBtn = document.getElementById('v-lock-now');
+        if (lockBtn) {
+            lockBtn.addEventListener('click', () => {
+                window.VenueAPI.lockAdmin();
+                if (window.UI) window.UI.toast('🔒 Раздел заблокирован');
+                renderReport();
+            });
+        }
 
         document.getElementById('v-clear-shift').addEventListener('click', () => {
             if (!confirm('Обнулить историю закрытых столов за текущую смену?')) return;
@@ -497,6 +546,20 @@ window.renderVenueTab = function (container) {
             d.defaultBowlWeight = Math.max(8, Math.min(40, parseInt(document.getElementById('v-def-weight').value, 10) || 18));
             window.VenueAPI.save(d);
             if (window.UI) window.UI.toast('✅ Стандарты заведения сохранены');
+            renderReport();
+        });
+
+        document.getElementById('v-save-pin').addEventListener('click', () => {
+            const val = document.getElementById('v-new-pin').value.trim();
+            if (val && !/^\d{4}$/.test(val)) {
+                if (window.UI) window.UI.toast('Введите ровно 4 цифры (или оставьте пустым для отключения)', true);
+                return;
+            }
+            const d = window.VenueAPI.load();
+            d.adminPin = val;
+            window.VenueAPI.save(d);
+            if (val) sessionStorage.setItem('hookah_venue_unlocked', '1');
+            if (window.UI) window.UI.toast(val ? '🔐 ПИН-код установлен: ' + val : '🔓 Защита ПИН-кодом отключена');
             renderReport();
         });
     }
