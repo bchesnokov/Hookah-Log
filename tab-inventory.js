@@ -57,7 +57,8 @@ window.renderInventoryTab = function (container) {
     const recBox = document.getElementById('recommendations-box');
 
     // Заполняем бренды
-    Object.keys(window.TOBACCO_CATALOG).forEach(b => {
+    const fullCatalog = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
+    Object.keys(fullCatalog).forEach(b => {
         const opt = document.createElement('option');
         opt.value = b;
         opt.textContent = b;
@@ -71,8 +72,9 @@ window.renderInventoryTab = function (container) {
         tasteSelect.classList.remove('hidden');
 
         tasteSelect.innerHTML = '<option value="">Вкус...</option>';
-        if (window.TOBACCO_CATALOG[brand]) {
-            window.TOBACCO_CATALOG[brand].forEach(t => {
+        const cat = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
+        if (cat[brand]) {
+            cat[brand].forEach(t => {
                 const opt = document.createElement('option');
                 opt.value = t;
                 opt.textContent = t;
@@ -104,6 +106,7 @@ window.renderInventoryTab = function (container) {
         }
 
         window.StorageAPI.upsertInventory(brand, taste, status);
+        window.StorageAPI.rememberCustomTobacco(brand, taste);
         window.UI.toast('Добавлено на полку: ' + brand + ' — ' + taste);
 
         customInput.value = '';

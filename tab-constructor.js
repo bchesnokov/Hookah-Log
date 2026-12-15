@@ -145,7 +145,8 @@ window.renderConstructorTab = function (container) {
         const row = document.createElement('div');
         row.className = 'mix-item';
 
-        const brandsHtml = Object.keys(window.TOBACCO_CATALOG)
+        const fullCatalog = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
+        const brandsHtml = Object.keys(fullCatalog)
             .map(b => '<option value="' + b + '">' + b + '</option>')
             .join('');
 
@@ -183,8 +184,9 @@ window.renderConstructorTab = function (container) {
             tasteSelect.classList.remove('hidden');
 
             tasteSelect.innerHTML = '<option value="">Вкус...</option>';
-            if (window.TOBACCO_CATALOG[brand]) {
-                window.TOBACCO_CATALOG[brand].forEach(t => {
+            const cat = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
+            if (cat[brand]) {
+                cat[brand].forEach(t => {
                     const opt = document.createElement('option');
                     opt.value = t;
                     opt.textContent = t;
@@ -381,6 +383,9 @@ window.renderConstructorTab = function (container) {
         if (mixItems.length === 0) {
             window.UI.toast('Добавь хотя бы один вкус!', true);
             return;
+        }
+        if (window.StorageAPI) {
+            mixItems.forEach(m => window.StorageAPI.rememberCustomTobacco(m.brand, m.taste));
         }
 
         if (totalPercent !== 100) {

@@ -25,7 +25,8 @@ window.renderWarehouseTab = function (container) {
     }
 
     function renderTobacco() {
-        const brands = Object.keys(window.TOBACCO_CATALOG || {});
+        const fullCatalog = window.StorageAPI ? window.StorageAPI.getFullCatalog() : (window.TOBACCO_CATALOG || {});
+        const brands = Object.keys(fullCatalog);
         const brandOpts = brands.map(b => '<option value="' + b + '">' + b + '</option>').join('');
 
         bodyEl.innerHTML =
@@ -54,7 +55,8 @@ window.renderWarehouseTab = function (container) {
         const listEl = document.getElementById('wh-list');
 
         function fillTastes() {
-            const list = (window.TOBACCO_CATALOG && window.TOBACCO_CATALOG[brandSel.value]) || [];
+            const cat = window.StorageAPI ? window.StorageAPI.getFullCatalog() : (window.TOBACCO_CATALOG || {});
+            const list = cat[brandSel.value] || [];
             tasteSel.innerHTML = list.map(t => '<option value="' + t + '">' + t + '</option>').join('') +
                 '<option value="custom">+ Ввести вручную...</option>';
             customInp.classList.add('hidden');
@@ -91,7 +93,9 @@ window.renderWarehouseTab = function (container) {
                     packPrice: price
                 });
             }
+            if (window.StorageAPI) window.StorageAPI.rememberCustomTobacco(brand, taste);
             window.VenueAPI.saveWarehouse(wh);
+            fillTastes();
             updateTotalBadge();
             if (window.UI) window.UI.toast('📦 Принято: ' + brand + ' ' + taste + ' (+' + grams + ' г)');
             paintList();
@@ -137,7 +141,7 @@ window.renderWarehouseTab = function (container) {
                 );
             }).join('');
 
-			container.querySelectorAll('.wh-edit-btn').forEach(btn => {
+			container.querySelectorAll('.wh-edit-g').forEach(btn => {
 				btn.addEventListener('click', () => {
 					window.VenueAPI.requireAdmin(() => {
 						const w = window.VenueAPI.getWarehouse();

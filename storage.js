@@ -268,6 +268,33 @@
         return data.settings;
     }
 
+    function getFullCatalog() {
+        const base = JSON.parse(JSON.stringify(window.TOBACCO_CATALOG || {}));
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const custom = raw.customCatalog || {};
+        Object.keys(custom).forEach(brand => {
+            if (!base[brand]) base[brand] = [];
+            custom[brand].forEach(taste => {
+                if (!base[brand].includes(taste)) base[brand].push(taste);
+            });
+            base[brand].sort((a, b) => a.localeCompare(b, 'ru', { sensitivity: 'base' }));
+        });
+        return base;
+    }
+
+    function rememberCustomTobacco(brand, taste) {
+        const b = (brand || '').trim();
+        const t = (taste || '').trim();
+        if (!b || !t) return;
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (!raw.customCatalog) raw.customCatalog = {};
+        if (!raw.customCatalog[b]) raw.customCatalog[b] = [];
+        if (!raw.customCatalog[b].includes(t)) {
+            raw.customCatalog[b].push(t);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+        }
+    }
+
     window.StorageAPI = {
         load,
         save,
@@ -276,17 +303,19 @@
         checkBadHistory,
         exportData,
         importData,
-		upsertInventory,
-		updateInventoryStatus,
-		deleteInventory,
-		addGarageHookah,
-		deleteGarageHookah,
-		addGarageBowl,
-		deleteGarageBowl,
-		setDraftMix,
-		consumeDraftMix,
-		toggleFavoriteMix,
-		getSettings,
-		updateSettings
+        upsertInventory,
+        updateInventoryStatus,
+        deleteInventory,
+        addGarageHookah,
+        deleteGarageHookah,
+        addGarageBowl,
+        deleteGarageBowl,
+        setDraftMix,
+        consumeDraftMix,
+        toggleFavoriteMix,
+        getSettings,
+        updateSettings,
+        getFullCatalog,
+        rememberCustomTobacco
     };
 })();

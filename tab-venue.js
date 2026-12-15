@@ -503,7 +503,7 @@ window.renderVenueTab = function (container) {
                 '<h3>📊 Итоги текущей смены</h3>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">' +
                     '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Выручка</div><strong style="font-size:18px;color:#f8fafc;">' + totalRev + ' ₽</strong></div>' +
-                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Чистая прибыль</div><strong style="font-size:18px;color:#10b981;">' + profit + ' ₽</strong></div>' +
+                    '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Прибыль</div><strong style="font-size:18px;color:#10b981;">' + profit + ' ₽</strong></div>' +
                     '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Расход табака</div><strong style="font-size:16px;color:#F59E0B;">' + totalGrams + ' г</strong></div>' +
                     '<div style="background:#0B0F19;padding:10px;border-radius:12px;"><div style="font-size:11px;color:#94a3b8;">Расход углей</div><strong style="font-size:16px;color:#38bdf8;">' + totalCoals + ' шт</strong></div>' +
                 '</div>' +
