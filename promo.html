@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кальянщик Бизнес — учёт табака в граммах, столы и QR-меню для кальянных</title>
+    <link rel="icon" href="./icon-512.png">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #0B0F19;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.55;
+        }
+        .container { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+        header {
+            padding: 18px 0;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: #fff; text-decoration: none; }
+        .logo span { color: #F59E0B; }
+        .btn {
+            display: inline-block;
+            padding: 13px 22px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.15s ease;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: #F59E0B; color: #0B0F19; }
+        .btn-outline { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+        .hero { padding: 56px 0 44px; text-align: center; }
+        .badge {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.15);
+            color: #F59E0B;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        h1 { font-size: clamp(26px, 5vw, 42px); line-height: 1.2; margin: 0 0 16px; color: #ffffff; }
+        h1 span { color: #F59E0B; }
+        .hero p { max-width: 660px; margin: 0 auto 28px; font-size: 16px; color: #94a3b8; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 36px 0; }
+        .card {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 22px;
+        }
+        .card h3 { margin: 0 0 8px; font-size: 17px; color: #F59E0B; }
+        .card p { margin: 0; font-size: 14px; color: #cbd5e1; }
+        .section-title { text-align: center; font-size: 26px; margin: 52px 0 12px; }
+        .section-sub { text-align: center; color: #94a3b8; font-size: 14px; margin: 0 0 28px; }
+        .step-num {
+            display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center;
+            background: #F59E0B; color: #0B0F19; font-weight: 800; border-radius: 8px; font-size: 13px; margin-bottom: 10px;
+        }
+        .form-box {
+            max-width: 520px;
+            margin: 40px auto 60px;
+            background: #0f172a;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            border-radius: 24px;
+            padding: 26px;
+        }
+        input, textarea {
+            width: 100%;
+            background: #0B0F19;
+            border: 1px solid #334155;
+            color: #fff;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-family: inherit;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #F59E0B; }
+        footer { border-top: 1px solid #1e293b; padding: 24px 0; text-align: center; font-size: 12px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="./index.html" class="logo">💨 <span>Кальянщик</span> Бизнес</a>
+            <a href="./index.html" class="btn btn-outline" style="padding:8px 14px;font-size:12px;">Открыть приложение →</a>
+        </header>
+
+        <section class="hero">
+            <div class="badge">🏢 Решение для кальянных, лаунж-баров и ресторанов</div>
+            <h1>Склад табака в граммах, контроль столов и <span>живое QR-меню</span> без покупки оборудования</h1>
+            <p>Замените бумажные блокноты и сложные таблицы простым приложением на смартфоне или планшете мастера. Автосписание расходников, таймеры углей и заказ кальяна гостем прямо со столика.</p>
+            <div class="hero-actions">
+                <a href="./index.html" class="btn btn-primary">🚀 Попробовать бесплатно сейчас</a>
+                <a href="#connect-form" class="btn btn-outline">Подключить моё заведение</a>
+            </div>
+        </section>
+
+        <h2 class="section-title">Какие задачи решает в смене</h2>
+        <p class="section-sub">Инструмент заточен под реальную работу кальянного мастера и владельца</p>
+
+        <div class="grid-3">
+            <div class="card">
+                <h3>⚖️ Неконтролируемый расход табака</h3>
+                <p>При каждой забивке приложение само переводит проценты микса в граммы под вес чаши и списывает табак, угли и мундштуки со склада с расчётом точной себестоимости.</p>
+            </div>
+            <div class="card">
+                <h3>📲 Живое QR-меню на столы</h3>
+                <p>Генератор печатных флаеров с QR-кодом для каждого стола. Гость видит только те вкусы, которые реально есть на складе, и отправляет заказ или отзыв напрямую мастеру.</p>
+            </div>
+            <div class="card">
+                <h3>⏳ Таймеры углей и отчёт смены</h3>
+                <p>20-минутный таймер замены углей по каждому столу, списание докинутых кубиков, выработка по каждому мастеру и автоматический подсчёт чистой прибыли в конце смены.</p>
+            </div>
+        </div>
+        <h2 class="section-title">Запуск за 5 минут без инженеров</h2>
+        <p class="section-sub">Работает на любом смартфоне Android, iPhone или планшете через браузер и приложение в RuStore</p>
+
+        <div class="grid-3">
+            <div class="card">
+                <div class="step-num">1</div>
+                <h3>Включите режим заведения</h3>
+                <p>Откройте приложение, перейдите в настройки (⚙️) и переключите режим на «Для заведения».</p>
+            </div>
+            <div class="card">
+                <div class="step-num">2</div>
+                <h3>Занесите остатки и столы</h3>
+                <p>Укажите пачки табака в граммах с закупочной ценой, добавьте столы зала и имена мастеров смены.</p>
+            </div>
+            <div class="card">
+                <div class="step-num">3</div>
+                <h3>Распечатайте QR-флаеры</h3>
+                <p>Скачайте готовые карточки с QR-кодом для каждого столика и принимайте заказы гостей в реальном времени.</p>
+            </div>
+        </div>
+
+        <div id="connect-form" class="form-box">
+            <h2 style="margin:0 0 8px;font-size:22px;text-align:center;">Оставить заявку на подключение</h2>
+            <p style="margin:0 0 18px;font-size:13px;color:#94a3b8;text-align:center;">Поможем бесплатно перенести остатки табака на склад, настроить столы и подготовить QR-флаеры для вашего заведения.</p>
+
+            <form id="lead-form">
+                <input type="text" id="lead-venue" placeholder="Название заведения *" required>
+                <input type="text" id="lead-city" placeholder="Город (например, Санкт-Петербург)">
+                <input type="text" id="lead-contact" placeholder="Телефон, Telegram или WhatsApp для связи *" required>
+                <textarea id="lead-comment" rows="2" placeholder="Сколько столов в зале или пожелания (необязательно)"></textarea>
+                <button type="submit" id="lead-submit" class="btn btn-primary" style="width:100%;font-size:15px;">Отправить заявку</button>
+            </form>
+            <div id="lead-status" style="margin-top:12px;text-align:center;font-size:13px;font-weight:700;"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div>«Кальянщик» • Информационно-учётная система для любителей и кальянных заведений (18+)</div>
+            <div style="margin-top:8px;">
+                <a href="./index.html" style="color:#F59E0B;text-decoration:none;margin:0 10px;">Открыть приложение</a> •
+                <a href="./privacy.html" style="color:#94a3b8;text-decoration:none;margin:0 10px;">Политика конфиденциальности</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const SUPABASE_URL = 'https://supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_Wzh2ScC_Sn1kjVdxBPwoPA_Xj0sjY3n';
+
+        document.getElementById('lead-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('lead-submit');
+            const status = document.getElementById('lead-status');
+            btn.disabled = true;
+            btn.textContent = 'Отправляем...';
+
+            try {
+                const res = await fetch(SUPABASE_URL + '/rest/v1/venue_leads', {
+                    method: 'POST',
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': 'Bearer ' + SUPABASE_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify([{
+                        venue_name: document.getElementById('lead-venue').value.trim(),
+                        city: document.getElementById('lead-city').value.trim(),
+                        contact: document.getElementById('lead-contact').value.trim(),
+                        comment: document.getElementById('lead-comment').value.trim()
+                    }])
+                });
+
+                if (!res.ok) throw new Error('Ошибка отправки');
+                status.style.color = '#10b981';
+                status.textContent = '✅ Заявка принята! Мы скоро свяжемся с вами.';
+                document.getElementById('lead-form').reset();
+            } catch (err) {
+                status.style.color = '#f87171';
+                status.textContent = '⚠️ Не удалось отправить заявку. Проверьте интернет и попробуйте снова.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Отправить заявку';
+            }
+        });
+    </script>
+</body>
+</html>
