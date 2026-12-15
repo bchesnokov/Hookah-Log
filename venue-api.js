@@ -183,7 +183,7 @@ window.VenueAPI = {
         tbl.coalResetAt = 0;
         this.save(db);
         return rev;
-    }
+    },
 	
 	isUnlocked: function () {
         const db = this.load();

@@ -428,14 +428,23 @@ window.renderVenueTab = function (container) {
                     '<div style="font-size:36px;margin-bottom:8px;">🔒</div>' +
                     '<h3 style="margin:0 0 6px;color:#F59E0B;">Раздел защищён ПИН-кодом</h3>' +
                     '<p style="font-size:13px;color:#94a3b8;margin-bottom:16px;">Финансовый отчёт смены и управление стандартами доступны только владельцу.</p>' +
-                    '<div style="max-width:220px;margin:0 auto 12px;">' +
-                        '<input type="password" id="v-pin-input" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:22px;letter-spacing:8px;font-weight:800;">' +
+                    '<div style="display:flex;align-items:center;gap:8px;max-width:240px;margin:0 auto 14px;">' +
+                        '<input type="password" id="v-pin-input" inputmode="numeric" maxlength="4" placeholder="••••" ' +
+                            'style="flex:1;width:100% !important;background:#0B0F19 !important;color:#ffffff !important;border:1px solid #334155 !important;border-radius:12px;padding:10px;text-align:center;font-size:22px;letter-spacing:8px;font-weight:800;">' +
+                        '<button type="button" id="v-pin-eye" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:12px;padding:11px 12px;font-size:16px;">👁</button>' +
                     '</div>' +
-                    '<button type="button" id="v-pin-unlock" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:10px 24px;border-radius:12px;">🔓 Разблокировать</button>' +
+                    '<button type="button" id="v-pin-unlock" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:11px;border-radius:12px;">🔓 Разблокировать</button>' +
                     '<button type="button" id="v-pin-reset-email" style="background:transparent;color:#94a3b8;font-size:12px;text-decoration:underline;padding:4px;">Забыли ПИН-код? Сбросить через почту</button>' +
                 '</section>';
 
             const inp = document.getElementById('v-pin-input');
+            const eyeBtn = document.getElementById('v-pin-eye');
+            eyeBtn.addEventListener('click', () => {
+                const isPass = inp.type === 'password';
+                inp.type = isPass ? 'text' : 'password';
+                eyeBtn.style.color = isPass ? '#F59E0B' : '#94a3b8';
+            });
+
             const unlock = () => {
                 if (window.VenueAPI.checkPin(inp.value)) {
                     if (window.UI) window.UI.toast('🔓 Доступ открыт');
@@ -446,8 +455,8 @@ window.renderVenueTab = function (container) {
                 }
             };
             document.getElementById('v-pin-unlock').addEventListener('click', unlock);
-			inp.addEventListener('keyup', (e) => { if (e.key === 'Enter') unlock(); });
-			
+            inp.addEventListener('keyup', (e) => { if (e.key === 'Enter') unlock(); });
+
             document.getElementById('v-pin-reset-email').addEventListener('click', async () => {
                 const sess = window.CloudAPI ? window.CloudAPI.getSession() : null;
                 if (!sess || !sess.user || !sess.user.email) {
@@ -470,7 +479,6 @@ window.renderVenueTab = function (container) {
                     if (window.UI) window.UI.toast(e.message, true);
                 }
             });
-			
             return;
         }
 
@@ -515,8 +523,9 @@ window.renderVenueTab = function (container) {
             '<section class="card" style="border-color:rgba(56,189,248,0.35);">' +
                 '<h3>🔐 Защита отчёта и склада (ПИН-код)</h3>' +
                 '<p style="font-size:12px;color:#94a3b8;margin:0 0 10px;">Задайте 4 цифры, чтобы персонал не мог обнулить смену или удалить остатки со склада.</p>' +
-                '<div class="flex gap-2">' +
-                    '<input type="text" id="v-new-pin" inputmode="numeric" maxlength="4" placeholder="4 цифры (напр. 1234)" value="' + (db.adminPin || '') + '" class="flex-1">' +
+                '<div class="flex gap-2" style="align-items:stretch;">' +
+                    '<input type="password" id="v-new-pin" inputmode="numeric" maxlength="4" placeholder="••••" value="' + (db.adminPin || '') + '" class="flex-1" style="letter-spacing:6px;font-weight:800;">' +
+                    '<button type="button" id="v-new-pin-eye" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:12px;padding:0 12px;font-size:15px;">👁</button>' +
                     '<button type="button" id="v-save-pin" style="background:#38bdf8;color:#0B0F19;font-weight:800;padding:9px 14px;border-radius:12px;">Сохранить</button>' +
                 '</div>' +
             '</section>';
@@ -562,6 +571,16 @@ window.renderVenueTab = function (container) {
             if (window.UI) window.UI.toast(val ? '🔐 ПИН-код установлен: ' + val : '🔓 Защита ПИН-кодом отключена');
             renderReport();
         });
+		
+		const newPinEye = document.getElementById('v-new-pin-eye');
+        const newPinInp = document.getElementById('v-new-pin');
+        if (newPinEye && newPinInp) {
+            newPinEye.addEventListener('click', () => {
+                const isPass = newPinInp.type === 'password';
+                newPinInp.type = isPass ? 'text' : 'password';
+                newPinEye.style.color = isPass ? '#38bdf8' : '#94a3b8';
+            });
+        }
     }
 
     document.querySelectorAll('.venue-sub-btn').forEach(btn => {

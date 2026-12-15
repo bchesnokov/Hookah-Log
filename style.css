@@ -145,7 +145,7 @@ main#content {
 .space-y-3 > * + * { margin-top: 12px; }
 .grid-cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-select, input[type="text"], input[type="number"], textarea {
+select, input[type="text"], input[type="number"], input[type="password"], textarea {
     background-color: #1e293b !important;
     color: #ffffff !important;
     border: 1px solid #334155 !important;
