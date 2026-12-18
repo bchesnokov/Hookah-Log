@@ -22,7 +22,8 @@ const ASSETS = [
 	'./cloud.js',
 	'./qr-guest.js',
 	'./tab-friends.js',
-	'./privacy.html'
+	'./privacy.html',
+	'./snow.js'
 ];
 
 self.addEventListener('install', (event) => {

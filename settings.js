@@ -123,6 +123,7 @@ window.SettingsUI = {
                         '</button>' +
                     '</div>' +
                 '</div>' +
+
                 '<div class="flex items-center justify-between mb-3" style="background:#0B0F19;padding:10px 12px;border-radius:12px;border:1px solid #1e293b;">' +
                     '<div>' +
                         '<div style="font-size:14px;font-weight:600;color:#f8fafc;">Тактильный отклик</div>' +
@@ -133,6 +134,17 @@ window.SettingsUI = {
                         (vibeOn ? 'Вкл' : 'Выкл') +
                     '</button>' +
                 '</div>' +
+                '<div class="flex items-center justify-between mb-3" style="background:#0B0F19;padding:10px 12px;border-radius:12px;border:1px solid #1e293b;">' +
+                    '<div>' +
+                        '<div style="font-size:14px;font-weight:600;color:#f8fafc;">❄️ Новогодний снег</div>' +
+                        '<div style="font-size:11px;color:#94a3b8;">Праздничная анимация снежинок</div>' +
+                    '</div>' +
+                    '<button type="button" id="cfg-snow" style="padding:6px 14px;border-radius:10px;font-size:12px;font-weight:700;' +
+                        ((window.SnowFX && window.SnowFX.isEnabled()) ? 'background:#38bdf8;color:#0B0F19;' : 'background:#334155;color:#cbd5e1;') + '">' +
+                        ((window.SnowFX && window.SnowFX.isEnabled()) ? 'Вкл' : 'Выкл') +
+                    '</button>' +
+                '</div>' +
+
                 '<button type="button" id="cfg-check-update" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:11px;border-radius:12px;font-size:13px;font-weight:700;">' +
                     '🔄 Проверить обновления' +
                 '</button>' +
@@ -280,6 +292,16 @@ window.SettingsUI = {
             close();
             this.open();
         });
+		
+		const snowBtn = overlay.querySelector('#cfg-snow');
+        if (snowBtn && window.SnowFX) {
+            snowBtn.addEventListener('click', () => {
+                const on = window.SnowFX.toggle();
+                snowBtn.textContent = on ? 'Вкл' : 'Выкл';
+                snowBtn.style.background = on ? '#38bdf8' : '#334155';
+                snowBtn.style.color = on ? '#0B0F19' : '#cbd5e1';
+            });
+        }
 
         overlay.querySelector('#cfg-check-update').addEventListener('click', () => {
             close();
