@@ -300,8 +300,24 @@ window.CloudAPI = {
         const profRes = await this.authFetch('/rest/v1/profiles?id=in.(' + idsList + ')&select=id,nickname,friend_code');
         const profiles = await profRes.json().catch(() => []);
 
+        const otherIds = Array.from(friendIds).filter(id => id !== sess.user.id);
+        const profMap = {};
+        (Array.isArray(profiles) ? profiles : []).forEach(p => {
+            profMap[p.id] = p;
+        });
+
+        const friendsList = otherIds.map(id => {
+            if (profMap[id]) return profMap[id];
+            const postFromFriend = (Array.isArray(posts) ? posts : []).find(pt => pt.user_id === id);
+            return {
+                id: id,
+                nickname: postFromFriend ? postFromFriend.author_nick : ('Друг #' + id.slice(0, 4)),
+                friend_code: ''
+            };
+        });
+
         return {
-            friends: Array.isArray(profiles) ? profiles.filter(p => p.id !== sess.user.id) : [],
+            friends: friendsList,
             posts: Array.isArray(posts) ? posts : []
         };
     },
