@@ -268,11 +268,9 @@ window.ShareAPI = {
         if (friendBtn) {
             friendBtn.addEventListener('click', async () => {
                 const body = overlay.querySelector('#share-body');
-                body.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">⏳ Загружаем список друзей...</div>';
-                try {
-                    const feed = await window.CloudAPI.fetchFriendsFeed();
-                    const friends = feed.friends || [];
-                    if (friends.length === 0) {
+
+                const renderFriendsList = (friends) => {
+                    if (!friends || friends.length === 0) {
                         body.innerHTML = '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:13px;">У вас пока нет друзей в Тусовке. Добавьте друга по коду во вкладке «Тусовка»!</div>';
                         return;
                     }
@@ -286,20 +284,41 @@ window.ShareAPI = {
                         ).join('');
 
                     body.querySelectorAll('.send-to-friend-item').forEach(btn => {
-                        btn.addEventListener('click', async () => {
-                            btn.disabled = true;
-                            btn.style.opacity = '0.6';
-                            try {
-                                await window.CloudAPI.publishFriendPost(entry, btn.dataset.uid);
-                                overlay.remove();
-                                window.UI.toast('🎁 Забивка отправлена другу @' + btn.dataset.nick + '!');
-                            } catch (err) {
-                                window.UI.toast(err.message, true);
-                                btn.disabled = false;
-                                btn.style.opacity = '1';
-                            }
+                        btn.addEventListener('click', () => {
+                            const uid = btn.dataset.uid;
+                            const nick = btn.dataset.nick;
+                            overlay.remove();
+                            window.UI.toast('🎁 Забивка отправлена другу @' + nick + '!');
+
+                            window.CloudAPI.publishFriendPost(entry, uid).catch(() => {
+                                window.UI.toast('⚠️ Ошибка сети при отправке другу', true);
+                            });
                         });
                     });
+                };
+
+                // 1. Мгновенно показываем друзей из локального кэша
+                const cached = JSON.parse(localStorage.getItem('hookah_friends_cache') || 'null');
+                const cachedFriends = (cached && cached.feed && Array.isArray(cached.feed.friends)) ? cached.feed.friends : [];
+
+                if (cachedFriends.length > 0) {
+                    renderFriendsList(cachedFriends);
+                    // Тихо обновляем кэш в фоне на случай появления новых друзей
+                    window.CloudAPI.fetchFriendsFeed().then(fresh => {
+                        if (fresh && Array.isArray(fresh.friends) && fresh.friends.length > 0) {
+                            const prev = JSON.parse(localStorage.getItem('hookah_friends_cache') || '{}');
+                            prev.feed = fresh;
+                            localStorage.setItem('hookah_friends_cache', JSON.stringify(prev));
+                        }
+                    }).catch(() => {});
+                    return;
+                }
+
+                // 2. Если кэш пуст (первый запуск), грузим из облака
+                body.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">⏳ Загружаем список друзей...</div>';
+                try {
+                    const feed = await window.CloudAPI.fetchFriendsFeed();
+                    renderFriendsList(feed.friends || []);
                 } catch (e) {
                     body.innerHTML = '<div style="text-align:center;padding:16px;color:#f87171;font-size:13px;">⚠️ Не удалось загрузить друзей</div>';
                 }
