@@ -48,9 +48,11 @@ window.renderFriendsTab = async function (container) {
 
     const friendsChips = feed.friends.length > 0
         ? feed.friends.map(f =>
-            '<span style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;">👤 ' + f.nickname + '</span>'
-          ).join(' ')
-        : '<span style="font-size:12px;color:#94a3b8;">Пока никого нет — добавь первого друга ниже!</span>';
+            '<span style="display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);color:#e0f2fe;border:1px solid rgba(56,189,248,0.4);padding:6px 12px;border-radius:12px;font-size:13px;font-weight:700;">' +
+                '<span style="width:7px;height:7px;border-radius:50%;background:#10b981;"></span>' + f.nickname +
+            '</span>'
+          ).join('')
+        : '<div style="font-size:12px;color:#64748b;padding:4px 0;">Список пуст — введи ник или код друга выше, чтобы видеть его забивки</div>';
 
     container.innerHTML =
         '<div class="flex items-center justify-between mb-3">' +
@@ -67,7 +69,10 @@ window.renderFriendsTab = async function (container) {
                 '<input type="text" id="fr-search-inp" placeholder="Ник или 6-значный код друга" class="flex-1">' +
                 '<button type="button" id="fr-add-btn" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:9px 14px;border-radius:12px;">+ Друг</button>' +
             '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">' + friendsChips + '</div>' +
+            '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #1e293b;">' +
+                '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;margin-bottom:8px;">Мои друзья (' + feed.friends.length + ')</div>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + friendsChips + '</div>' +
+            '</div>' +
         '</section>' +
 
         '<div id="fr-posts-list"></div>';
@@ -77,16 +82,48 @@ window.renderFriendsTab = async function (container) {
         if (window.UI) window.UI.toast('📋 Код дружбы ' + myCode + ' скопирован!');
     });
 
-    document.getElementById('fr-edit-nick').addEventListener('click', async () => {
-        const next = prompt('Новый никнейм (на латинице или кириллице):', myNick);
-        if (!next || !next.trim() || next.trim() === myNick) return;
-        try {
-            await window.CloudAPI.updateNickname(next.trim());
-            if (window.UI) window.UI.toast('✅ Никнейм обновлён!');
-            window.renderFriendsTab(container);
-        } catch (e) {
-            if (window.UI) window.UI.toast(e.message, true);
-        }
+    document.getElementById('fr-edit-nick').addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(4px);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML =
+            '<div style="background:#0f172a;border:1px solid rgba(245,158,11,0.4);border-radius:20px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 40px rgba(0,0,0,0.6);">' +
+                '<h3 style="margin:0 0 6px;font-size:17px;color:#F59E0B;">✏️ Смена никнейма</h3>' +
+                '<p style="margin:0 0 14px;font-size:12px;color:#94a3b8;">Под этим именем твои забивки будут видны в ленте друзей:</p>' +
+                '<input type="text" id="fr-nick-modal-inp" value="' + myNick + '" maxlength="24" placeholder="Введи новый ник..." style="width:100%;margin-bottom:14px;">' +
+                '<div class="flex gap-2">' +
+                    '<button type="button" id="fr-nick-cancel" class="flex-1" style="background:#1e293b;color:#cbd5e1;padding:10px;border-radius:12px;font-size:13px;font-weight:600;">Отмена</button>' +
+                    '<button type="button" id="fr-nick-save" class="flex-1" style="background:#F59E0B;color:#0B0F19;padding:10px;border-radius:12px;font-size:13px;font-weight:800;">Сохранить</button>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(modal);
+        const inp = modal.querySelector('#fr-nick-modal-inp');
+        inp.focus();
+        inp.select();
+
+        modal.querySelector('#fr-nick-cancel').addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+        modal.querySelector('#fr-nick-save').addEventListener('click', async () => {
+            const next = inp.value.trim();
+            if (!next || next === myNick) {
+                modal.remove();
+                return;
+            }
+            const saveBtn = modal.querySelector('#fr-nick-save');
+            saveBtn.disabled = true;
+            saveBtn.textContent = '...';
+            try {
+                await window.CloudAPI.updateNickname(next);
+                modal.remove();
+                if (window.UI) window.UI.toast('✅ Никнейм обновлён!');
+                window.renderFriendsTab(container);
+            } catch (e) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Сохранить';
+                if (window.UI) window.UI.toast(e.message, true);
+            }
+        });
     });
 
     document.getElementById('fr-add-btn').addEventListener('click', async () => {
