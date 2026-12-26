@@ -1,6 +1,14 @@
 window.renderConstructorTab = function (container) {
+    const AUTOSAVE_KEY = 'hookah_constructor_autosave';
     const db = window.StorageAPI.load();
-    const draft = window.StorageAPI.consumeDraftMix();
+    let draft = window.StorageAPI.consumeDraftMix();
+    if (!draft) {
+        try {
+            draft = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
+        } catch (e) {
+            draft = null;
+        }
+    }
     const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
     const defaultBowlW = (isVenue && window.VenueAPI && window.VenueAPI.load().defaultBowlWeight) || 18;
     let venueBlockHtml = '';
@@ -67,6 +75,7 @@ window.renderConstructorTab = function (container) {
     container.innerHTML =
 			'<div class="flex items-center justify-between mb-3 px-1">' +
 				'<h2 style="margin:0;font-size:20px;font-weight:700;">Конструктор забивки</h2>' +
+				'<button type="button" id="clear-draft-btn" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;padding:5px 10px;border-radius:10px;font-size:12px;">🗑 Очистить</button>' +
 			'</div>' +
 
 			'<div id="history-warning" class="hidden mb-3"></div>' +
@@ -339,7 +348,8 @@ window.renderConstructorTab = function (container) {
             const tasteSel = lastRow.querySelector('.mix-taste');
             const customInp = lastRow.querySelector('.mix-custom');
 
-            if (!window.TOBACCO_CATALOG[item.brand]) {
+            const fullCat = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
+            if (!fullCat[item.brand]) {
                 const opt = document.createElement('option');
                 opt.value = item.brand;
                 opt.textContent = item.brand;
@@ -348,8 +358,11 @@ window.renderConstructorTab = function (container) {
             brandSel.value = item.brand;
             brandSel.dispatchEvent(new Event('change'));
 
-            const catalogTastes = window.TOBACCO_CATALOG[item.brand] || [];
-            if (catalogTastes.includes(item.taste)) {
+            const catalogTastes = fullCat[item.brand] || [];
+			
+            if (!item.taste) {
+                tasteSel.value = '';
+            } else if (catalogTastes.includes(item.taste)) {
                 tasteSel.value = item.taste;
             } else {
                 tasteSel.value = 'custom_input';
@@ -361,6 +374,83 @@ window.renderConstructorTab = function (container) {
     } else {
         addMixRow(100, true);
     }
+	
+    if (draft) {
+        if (draft.setup) {
+            if (draft.setup.hookah) document.getElementById('setup-hookah').value = draft.setup.hookah;
+            if (draft.setup.bowl) document.getElementById('setup-bowl').value = draft.setup.bowl;
+            if (draft.setup.packing) document.getElementById('setup-packing').value = draft.setup.packing;
+            if (draft.setup.heat) document.getElementById('setup-heat').value = draft.setup.heat;
+            if (draft.setup.coals) document.getElementById('setup-coals').value = draft.setup.coals;
+        }
+        if (draft.ratings) {
+            ['overall', 'strength', 'smoke', 'flavor'].forEach(k => {
+                const el = document.getElementById('rate-' + k);
+                const valEl = document.getElementById('rate-' + k + '-val');
+                if (el && draft.ratings[k]) {
+                    el.value = draft.ratings[k];
+                    if (valEl) valEl.textContent = draft.ratings[k];
+                }
+            });
+        }
+        if (draft.verdict) {
+            selectedVerdict = draft.verdict;
+            document.querySelectorAll('.verdict-btn').forEach(b => {
+                b.className = (b.dataset.verdict === selectedVerdict)
+                    ? 'verdict-btn py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950'
+                    : 'verdict-btn py-2.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 border border-slate-700';
+            });
+        }
+        if (draft.note) {
+            document.getElementById('mix-note').value = draft.note;
+        }
+    }
+
+    function saveAutoDraft() {
+        const mix = [];
+        mixContainer.querySelectorAll('.mix-item').forEach(r => {
+            const brand = r.querySelector('.mix-brand').value;
+            const tasteSel = r.querySelector('.mix-taste');
+            const customInp = r.querySelector('.mix-custom');
+            const taste = tasteSel.value === 'custom_input' ? customInp.value.trim() : tasteSel.value;
+            const percent = parseInt(r.querySelector('.mix-range').value, 10) || 0;
+            mix.push({ brand, taste, percent });
+        });
+
+        const state = {
+            mix: mix,
+            setup: {
+                hookah: document.getElementById('setup-hookah').value,
+                bowl: document.getElementById('setup-bowl').value,
+                packing: document.getElementById('setup-packing').value,
+                heat: document.getElementById('setup-heat').value,
+                coals: document.getElementById('setup-coals').value
+            },
+            ratings: {
+                overall: parseInt(document.getElementById('rate-overall').value, 10) || 5,
+                strength: parseInt(document.getElementById('rate-strength').value, 10) || 3,
+                smoke: parseInt(document.getElementById('rate-smoke').value, 10) || 4,
+                flavor: parseInt(document.getElementById('rate-flavor').value, 10) || 5
+            },
+            verdict: selectedVerdict,
+            note: document.getElementById('mix-note').value
+        };
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(state));
+    }
+
+    container.addEventListener('input', saveAutoDraft);
+    container.addEventListener('change', saveAutoDraft);
+    container.addEventListener('click', (e) => {
+        if (e.target.closest('.verdict-btn, .mix-remove, #add-taste-btn')) {
+            setTimeout(saveAutoDraft, 0);
+        }
+    });
+
+    document.getElementById('clear-draft-btn').addEventListener('click', () => {
+        localStorage.removeItem(AUTOSAVE_KEY);
+        if (window.UI) window.UI.toast('🧹 Форма очищена');
+        window.renderConstructorTab(container);
+    });
 
     document.getElementById('save-mix-btn').addEventListener('click', () => {
         const rows = mixContainer.querySelectorAll('.mix-item');
@@ -421,6 +511,7 @@ window.renderConstructorTab = function (container) {
         };
 
         window.StorageAPI.addMix(entry);
+        localStorage.removeItem(AUTOSAVE_KEY);
 		
         const shareChk = document.getElementById('share-friends-chk');
 		if (shareChk && shareChk.checked && window.CloudAPI) {
