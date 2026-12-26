@@ -34,24 +34,40 @@ window.UI = {
     },
 
     confirm: function (title, message, confirmText = 'Подтвердить', isDanger = false) {
+        this.vibrate(25);
+
+        const isCallback = typeof confirmText === 'function';
+        const onConfirm = isCallback ? confirmText : null;
+        const btnLabel = isCallback ? 'Удалить' : confirmText;
+        const dangerMode = isCallback ? true : isDanger;
+
         return new Promise((resolve) => {
+            const old = document.getElementById('app-modal');
+            if (old) old.remove();
+
             const modal = document.createElement('div');
+            modal.id = 'app-modal';
             modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.82);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
-            const btnBg = isDanger ? '#ef4444' : '#F59E0B';
-            const btnColor = isDanger ? '#ffffff' : '#0B0F19';
+            const btnBg = dangerMode ? '#dc2626' : '#F59E0B';
+            const btnColor = dangerMode ? '#ffffff' : '#0B0F19';
 
             modal.innerHTML =
                 '<div style="background:#0f172a;border:1px solid rgba(245,158,11,0.4);border-radius:20px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 40px rgba(0,0,0,0.6);">' +
-                    '<h3 style="margin:0 0 8px;font-size:17px;color:' + (isDanger ? '#f87171' : '#F59E0B') + ';">' + title + '</h3>' +
+                    '<h3 style="margin:0 0 8px;font-size:17px;color:' + (dangerMode ? '#f87171' : '#F59E0B') + ';">' + title + '</h3>' +
                     '<p style="margin:0 0 18px;font-size:13px;color:#cbd5e1;line-height:1.45;">' + message + '</p>' +
                     '<div class="flex gap-2">' +
                         '<button type="button" id="ui-m-cancel" class="flex-1" style="background:#1e293b;color:#cbd5e1;padding:10px;border-radius:12px;font-size:13px;font-weight:600;">Отмена</button>' +
-                        '<button type="button" id="ui-m-ok" class="flex-1" style="background:' + btnBg + ';color:' + btnColor + ';padding:10px;border-radius:12px;font-size:13px;font-weight:800;">' + confirmText + '</button>' +
+                        '<button type="button" id="ui-m-ok" class="flex-1" style="background:' + btnBg + ';color:' + btnColor + ';padding:10px;border-radius:12px;font-size:13px;font-weight:800;">' + btnLabel + '</button>' +
                     '</div>' +
                 '</div>';
 
             document.body.appendChild(modal);
-            const close = (val) => { modal.remove(); resolve(val); };
+            const close = (val) => {
+                window.UI.vibrate(val ? 30 : 12);
+                modal.remove();
+                if (val && typeof onConfirm === 'function') onConfirm();
+                resolve(val);
+            };
 
             modal.querySelector('#ui-m-cancel').addEventListener('click', () => close(false));
             modal.querySelector('#ui-m-ok').addEventListener('click', () => close(true));
