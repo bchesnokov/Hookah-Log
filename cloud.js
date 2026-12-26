@@ -286,7 +286,9 @@ window.CloudAPI = {
         const fRes = await this.authFetch(
             '/rest/v1/friendships?or=(user_id.eq.' + sess.user.id + ',friend_id.eq.' + sess.user.id + ')&select=*'
         );
+        if (!fRes.ok) throw new Error('Не удалось загрузить список друзей');
         const fRows = await fRes.json().catch(() => []);
+
         const friendIds = new Set([sess.user.id]);
         (Array.isArray(fRows) ? fRows : []).forEach(r => {
             friendIds.add(r.user_id);
@@ -295,6 +297,7 @@ window.CloudAPI = {
 
         const idsList = Array.from(friendIds).join(',');
         const pRes = await this.authFetch('/rest/v1/friend_posts?user_id=in.(' + idsList + ')&order=created_at.desc&limit=30');
+        if (!pRes.ok) throw new Error('Не удалось загрузить ленту');
         const posts = await pRes.json().catch(() => []);
 
         const profRes = await this.authFetch('/rest/v1/profiles?id=in.(' + idsList + ')&select=id,nickname,friend_code');

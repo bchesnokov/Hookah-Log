@@ -19,14 +19,19 @@ window.renderFriendsTab = async function (container) {
 
     let myProf = null;
     let feed = { friends: [], posts: [] };
+    const cached = JSON.parse(localStorage.getItem('hookah_friends_cache') || 'null');
+
     try {
         [myProf, feed] = await Promise.all([
             window.CloudAPI.getMyProfile(),
             window.CloudAPI.fetchFriendsFeed()
         ]);
-        localStorage.setItem('hookah_friends_cache', JSON.stringify({ myProf, feed }));
+        if (feed.friends.length > 0 || !cached || !cached.feed || cached.feed.friends.length === 0) {
+            localStorage.setItem('hookah_friends_cache', JSON.stringify({ myProf, feed }));
+        } else if (cached && cached.feed) {
+            feed.friends = cached.feed.friends;
+        }
     } catch (e) {
-        const cached = JSON.parse(localStorage.getItem('hookah_friends_cache') || 'null');
         if (cached) {
             myProf = cached.myProf;
             feed = cached.feed;
