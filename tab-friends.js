@@ -203,27 +203,8 @@ window.renderFriendsTab = async function (container) {
             if (window.UI) window.UI.toast('💨 Рецепт перенесён в Конструктор!');
             const cTab = document.querySelector('.tab[data-tab="constructor"]');
             if (cTab) cTab.click();
-			});
-		});
-	};
-
-    postsEl.querySelectorAll('.fr-like-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-            btn.disabled = true;
-            const cur = parseInt(btn.dataset.likes, 10) || 0;
-            btn.textContent = '🔥 ' + (cur + 1);
-            await window.CloudAPI.likeFriendPost(btn.dataset.id, cur).catch(() => {});
-        });
-    });
-
-    postsEl.querySelectorAll('.fr-clone-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const post = feed.posts[parseInt(btn.dataset.idx, 10)];
-            if (!post || !window.StorageAPI) return;
-            window.StorageAPI.setDraftMix({ mix: post.mix, setup: post.setup || {} });
-            if (window.UI) window.UI.toast('💨 Рецепт перенесён в Конструктор!');
-            const cTab = document.querySelector('.tab[data-tab="constructor"]');
-            if (cTab) cTab.click();
         });
     });
 };
+
+
