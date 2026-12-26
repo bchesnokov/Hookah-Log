@@ -221,6 +221,13 @@ window.ShareAPI = {
         const old = document.getElementById('share-modal');
         if (old) old.remove();
 
+        const isLogged = window.CloudAPI && window.CloudAPI.getSession();
+        const inAppBtnHtml = isLogged
+            ? '<button type="button" id="share-opt-friend" class="w-full mb-2" style="background:linear-gradient(135deg,#0284c7,#0369a1);color:#ffffff;font-weight:800;padding:13px;border-radius:14px;font-size:14px;">' +
+                  '👥 Отправить другу в Тусовку' +
+              '</button>'
+            : '';
+
         const overlay = document.createElement('div');
         overlay.id = 'share-modal';
         overlay.style.cssText =
@@ -233,12 +240,15 @@ window.ShareAPI = {
                     '<h3 style="margin:0;font-size:17px;font-weight:700;color:#ffffff;">Поделиться забивкой</h3>' +
                     '<button type="button" id="share-close" style="background:transparent;color:#94a3b8;padding:4px 8px;font-size:16px;">✕</button>' +
                 '</div>' +
-                '<button type="button" id="share-opt-link" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:13px;border-radius:14px;font-size:14px;">' +
-                    '🔗 Отправить ссылкой (в Конструктор друга)' +
-                '</button>' +
-                '<button type="button" id="share-opt-img" class="w-full" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;font-weight:700;padding:13px;border-radius:14px;font-size:14px;">' +
-                    '🖼 Отправить красивой картинкой (PNG)' +
-                '</button>' +
+                '<div id="share-body">' +
+                    inAppBtnHtml +
+                    '<button type="button" id="share-opt-link" class="w-full mb-2" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:13px;border-radius:14px;font-size:14px;">' +
+                        '🔗 Отправить ссылкой (в Конструктор друга)' +
+                    '</button>' +
+                    '<button type="button" id="share-opt-img" class="w-full" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;font-weight:700;padding:13px;border-radius:14px;font-size:14px;">' +
+                        '🖼 Отправить красивой картинкой (PNG)' +
+                    '</button>' +
+                '</div>' +
             '</div>';
 
         document.body.appendChild(overlay);
@@ -253,5 +263,47 @@ window.ShareAPI = {
             overlay.remove();
             this.shareAsImage(entry);
         });
+
+        const friendBtn = overlay.querySelector('#share-opt-friend');
+        if (friendBtn) {
+            friendBtn.addEventListener('click', async () => {
+                const body = overlay.querySelector('#share-body');
+                body.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">⏳ Загружаем список друзей...</div>';
+                try {
+                    const feed = await window.CloudAPI.fetchFriendsFeed();
+                    const friends = feed.friends || [];
+                    if (friends.length === 0) {
+                        body.innerHTML = '<div style="text-align:center;padding:16px;color:#94a3b8;font-size:13px;">У вас пока нет друзей в Тусовке. Добавьте друга по коду во вкладке «Тусовка»!</div>';
+                        return;
+                    }
+                    body.innerHTML =
+                        '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">Выберите, кому отправить забивку:</div>' +
+                        friends.map(f =>
+                            '<button type="button" class="send-to-friend-item w-full mb-2 flex items-center justify-between" data-uid="' + f.id + '" data-nick="' + f.nickname + '" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:700;">' +
+                                '<span>👤 ' + f.nickname + '</span>' +
+                                '<span style="color:#38bdf8;font-size:12px;">Отправить →</span>' +
+                            '</button>'
+                        ).join('');
+
+                    body.querySelectorAll('.send-to-friend-item').forEach(btn => {
+                        btn.addEventListener('click', async () => {
+                            btn.disabled = true;
+                            btn.style.opacity = '0.6';
+                            try {
+                                await window.CloudAPI.publishFriendPost(entry, btn.dataset.uid);
+                                overlay.remove();
+                                window.UI.toast('🎁 Забивка отправлена другу @' + btn.dataset.nick + '!');
+                            } catch (err) {
+                                window.UI.toast(err.message, true);
+                                btn.disabled = false;
+                                btn.style.opacity = '1';
+                            }
+                        });
+                    });
+                } catch (e) {
+                    body.innerHTML = '<div style="text-align:center;padding:16px;color:#f87171;font-size:13px;">⚠️ Не удалось загрузить друзей</div>';
+                }
+            });
+        }
     }
 };

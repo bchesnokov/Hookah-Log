@@ -116,7 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 break;
 			
-			case 'friends':
+            case 'friends':
+                localStorage.setItem('hookah_friends_seen_at', new Date().toISOString());
+                const badge = document.getElementById('friends-unread-dot');
+                if (badge) badge.remove();
                 if (typeof window.renderFriendsTab === 'function') {
                     window.renderFriendsTab(content);
                 }
@@ -140,4 +143,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentTab === 'friends' && isVenue) currentTab = 'constructor';
 
     switchTab(currentTab);
+	
+	if (window.CloudAPI && window.CloudAPI.getSession() && !isVenue) {
+        window.CloudAPI.checkUnreadDirectPosts().then(cnt => {
+            if (cnt > 0 && currentTab !== 'friends') {
+                const fTab = document.querySelector('.tab[data-tab="friends"]');
+                if (fTab && !document.getElementById('friends-unread-dot')) {
+                    fTab.style.position = 'relative';
+                    const dot = document.createElement('span');
+                    dot.id = 'friends-unread-dot';
+                    dot.textContent = cnt > 9 ? '9+' : String(cnt);
+                    dot.style.cssText = 'position:absolute;top:4px;right:16%;background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px #0f172a;';
+                    fTab.appendChild(dot);
+                }
+            }
+        }).catch(() => {});
+    }
 });

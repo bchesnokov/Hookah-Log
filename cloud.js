@@ -325,23 +325,40 @@ window.CloudAPI = {
         };
     },
 
-    publishFriendPost: async function (entry) {
+    publishFriendPost: async function (entry, targetUserId) {
         const sess = this.getSession();
         if (!sess || !sess.user) return;
         const prof = await this.getMyProfile();
         const nick = (prof && prof.nickname) ? prof.nickname : (sess.user.email || 'Друг').split('@')[0];
 
-        await this.authFetch('/rest/v1/friend_posts', {
+        const payload = {
+            user_id: sess.user.id,
+            author_nick: nick,
+            mix: entry.mix || [],
+            setup: entry.setup || {},
+            rating: (entry.ratings && entry.ratings.overall) ? entry.ratings.overall : 5,
+            note: entry.note || ''
+        };
+        if (targetUserId) payload.target_user_id = targetUserId;
+
+        const res = await this.authFetch('/rest/v1/friend_posts', {
             method: 'POST',
-            body: JSON.stringify([{
-                user_id: sess.user.id,
-                author_nick: nick,
-                mix: entry.mix || [],
-                setup: entry.setup || {},
-                rating: (entry.ratings && entry.ratings.overall) ? entry.ratings.overall : 5,
-                note: entry.note || ''
-            }])
+            body: JSON.stringify([payload])
         });
+        if (!res.ok) throw new Error('Не удалось отправить рецепт');
+    },
+
+    checkUnreadDirectPosts: async function () {
+        const sess = this.getSession();
+        if (!sess || !sess.user) return 0;
+        const lastSeen = localStorage.getItem('hookah_friends_seen_at') || '1970-01-01T00:00:00Z';
+        const res = await this.authFetch(
+            '/rest/v1/friend_posts?target_user_id=eq.' + sess.user.id +
+            '&created_at=gt.' + encodeURIComponent(lastSeen) + '&select=id'
+        );
+        if (!res.ok) return 0;
+        const rows = await res.json().catch(() => []);
+        return Array.isArray(rows) ? rows.length : 0;
     },
 
     likeFriendPost: async function (postId, currentLikes) {

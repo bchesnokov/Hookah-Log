@@ -151,7 +151,14 @@ window.renderFriendsTab = async function (container) {
         return;
     }
 
-    postsEl.innerHTML = feed.posts.map((p, idx) => {
+    const visiblePosts = feed.posts.filter(p => !p.target_user_id || p.target_user_id === sess.user.id || p.user_id === sess.user.id);
+
+    postsEl.innerHTML = visiblePosts.map((p, idx) => {
+        const isDirectToMe = p.target_user_id === sess.user.id;
+        const directBadge = isDirectToMe
+            ? '<div style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;margin-bottom:8px;display:inline-block;">🎁 Лично для тебя от @' + (p.author_nick || 'Друг') + '</div>'
+            : '';
+
         const mixRows = (p.mix || []).map(m =>
             '<div style="font-size:13px;color:#f8fafc;margin-bottom:3px;">• <strong>' + m.brand + '</strong> — ' + m.taste + ' <span style="color:#F59E0B;font-weight:700;">(' + m.percent + '%)</span></div>'
         ).join('');
@@ -160,7 +167,8 @@ window.renderFriendsTab = async function (container) {
         const setupText = (p.setup && p.setup.bowl) ? (p.setup.bowl + (p.setup.packing ? ', ' + p.setup.packing : '')) : '';
 
         return (
-            '<article class="card">' +
+            '<article class="card" style="' + (isDirectToMe ? 'border-color:#F59E0B;box-shadow:0 0 15px rgba(245,158,11,0.12);' : '') + '">' +
+                directBadge +
                 '<div class="flex items-center justify-between mb-2">' +
                     '<div><strong style="color:#38bdf8;font-size:14px;">@' + (p.author_nick || 'Друг') + '</strong> <span style="font-size:11px;color:#64748b;">• ' + dateStr + '</span></div>' +
                     '<span style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;">★ ' + (p.rating || 5) + '/5</span>' +
@@ -177,6 +185,27 @@ window.renderFriendsTab = async function (container) {
             '</article>'
         );
     }).join('');
+
+    postsEl.querySelectorAll('.fr-like-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            const cur = parseInt(btn.dataset.likes, 10) || 0;
+            btn.textContent = '🔥 ' + (cur + 1);
+            await window.CloudAPI.likeFriendPost(btn.dataset.id, cur).catch(() => {});
+        });
+    });
+
+    postsEl.querySelectorAll('.fr-clone-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const post = visiblePosts[parseInt(btn.dataset.idx, 10)];
+            if (!post || !window.StorageAPI) return;
+            window.StorageAPI.setDraftMix({ mix: post.mix, setup: post.setup || {} });
+            if (window.UI) window.UI.toast('💨 Рецепт перенесён в Конструктор!');
+            const cTab = document.querySelector('.tab[data-tab="constructor"]');
+            if (cTab) cTab.click();
+			});
+		});
+	};
 
     postsEl.querySelectorAll('.fr-like-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
