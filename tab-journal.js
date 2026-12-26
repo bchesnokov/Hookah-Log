@@ -334,7 +334,16 @@ window.renderJournalTab = function (container) {
         });
 
         listContainer.querySelectorAll('.delete-mix-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
+                if (window.UI && window.UI.confirm) {
+                    const ok = await window.UI.confirm(
+                        '🗑 Удалить забивку?',
+                        'Рецепт исчезнет из журнала без возможности восстановления.',
+                        'Удалить',
+                        true
+                    );
+                    if (!ok) return;
+                }
                 window.StorageAPI.deleteMix(btn.dataset.id);
                 if (window.UI) window.UI.toast('🗑 Забивка удалена');
                 renderStats();
