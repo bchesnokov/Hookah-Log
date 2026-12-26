@@ -242,7 +242,7 @@ window.SettingsUI = {
         if (delAccBtn) {
             delAccBtn.addEventListener('click', () => {
                 const doDelete = async () => {
-                    if (!confirm('Удалить ваши облачные данные из базы?')) return;
+                    if (!(await window.UI.confirm('🗑 Удаление данных', 'Удалить ваши облачные данные и профиль из базы? Это действие нельзя отменить.', 'Удалить', true))) return;
                     await window.CloudAPI.deleteAccountData();
                     if (window.UI) window.UI.toast('🗑 Облачные данные удалены');
                     close();

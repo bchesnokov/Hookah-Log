@@ -263,10 +263,10 @@ window.renderVenueTab = function (container) {
             });
 
             listEl.querySelectorAll('.t-occupy-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const g = prompt('Сколько гостей за столом?', '2');
+                btn.addEventListener('click', async () => {
+                    const g = await window.UI.prompt('👥 Посадка за стол', 'Сколько гостей за столом?', '2');
                     if (g === null) return;
-                    const m = prompt('Какой микс заказали?', 'Ягодный микс') || 'Микс от мастера';
+                    const m = (await window.UI.prompt('💨 Заказ', 'Какой микс заказали?', 'Ягодный микс')) || 'Микс от мастера';
                     window.VenueAPI.occupyTable(btn.dataset.id, g, m);
                     paintTables();
                 });
@@ -281,8 +281,8 @@ window.renderVenueTab = function (container) {
             });
 
             listEl.querySelectorAll('.t-reset-coal').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const countStr = prompt('Сколько кубиков угля докинули на стол?', '2');
+                btn.addEventListener('click', async () => {
+                    const countStr = await window.UI.prompt('🔥 Замена углей', 'Сколько кубиков угля докинули на стол?', '2');
                     if (countStr === null) return;
                     const res = window.VenueAPI.refillTableCoals(btn.dataset.id, countStr);
                     if (window.UI) window.UI.toast('🔥 Списано ' + res.count + ' угл. (+' + res.extraCost + ' ₽ к себест.)');
@@ -299,10 +299,10 @@ window.renderVenueTab = function (container) {
             });
 
             listEl.querySelectorAll('.t-edit-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
+                btn.addEventListener('click', async () => {
                     const d = window.VenueAPI.load();
                     const tbl = d.tables.find(x => x.id === btn.dataset.id);
-                    const next = tbl ? prompt('Новое название стола:', tbl.name) : null;
+                    const next = tbl ? await window.UI.prompt('✏️ Стол', 'Новое название стола:', tbl.name) : null;
                     if (next && next.trim()) { tbl.name = next.trim(); window.VenueAPI.save(d); paintTables(); }
                 });
             });
@@ -391,13 +391,13 @@ window.renderVenueTab = function (container) {
         });
 
         subContainer.querySelectorAll('.m-edit-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 const d = window.VenueAPI.load();
                 const m = d.masters.find(x => x.id === btn.dataset.id);
                 if (!m) return;
-                const nextName = prompt('Имя мастера:', m.name);
+                const nextName = await window.UI.prompt('👨‍🍳 Мастер', 'Имя кальянщика:', m.name);
                 if (nextName === null) return;
-                const nextNote = prompt('Характеристика / ставка:', m.note || '');
+                const nextNote = await window.UI.prompt('📋 Информация', 'Специализация или ставка:', m.note || '');
                 if (nextName.trim()) m.name = nextName.trim();
                 if (nextNote !== null) m.note = nextNote.trim();
                 window.VenueAPI.save(d);
@@ -463,10 +463,10 @@ window.renderVenueTab = function (container) {
                     if (window.UI) window.UI.toast('⚠️ Облачный аккаунт не привязан в Настройках', true);
                     return;
                 }
-                if (!confirm('Отправить код для сброса ПИН-кода на ' + sess.user.email + '?')) return;
+                if (!(await window.UI.confirm('🔐 Сброс ПИН-кода', 'Отправить код подтверждения на ' + sess.user.email + '?', 'Отправить'))) return;
                 try {
                     await window.CloudAPI.sendOtp(sess.user.email);
-                    const code = prompt('✉️ Введите код из письма, отправленного на ' + sess.user.email + ':');
+                    const code = await window.UI.prompt('✉️ Код из письма', 'Введите код, отправленный на ' + sess.user.email + ':');
                     if (!code) return;
                     await window.CloudAPI.verifyOtp(sess.user.email, code);
                     const d = window.VenueAPI.load();
@@ -539,8 +539,8 @@ window.renderVenueTab = function (container) {
             });
         }
 
-        document.getElementById('v-clear-shift').addEventListener('click', () => {
-            if (!confirm('Обнулить историю закрытых столов за текущую смену?')) return;
+        document.getElementById('v-clear-shift').addEventListener('click', async () => {
+            if (!(await window.UI.confirm('🗑 Закрытие смены', 'Обнулить историю закрытых столов и выручку за текущую смену?', 'Обнулить', true))) return;
             const d = window.VenueAPI.load();
             d.closedOrders = [];
             window.VenueAPI.save(d);

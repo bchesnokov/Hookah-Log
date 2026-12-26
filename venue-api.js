@@ -204,12 +204,12 @@ window.VenueAPI = {
         sessionStorage.removeItem('hookah_venue_unlocked');
     },
 
-    requireAdmin: function (onSuccess) {
+    requireAdmin: async function (onSuccess) {
         if (this.isUnlocked()) {
             onSuccess();
             return;
         }
-        const pin = prompt('🔒 Введите 4-значный ПИН-код владельца:');
+        const pin = await window.UI.prompt('🔒 Доступ владельца', 'Введите 4-значный ПИН-код:', '', true);
         if (pin === null) return;
         if (this.checkPin(pin)) {
             if (window.UI) window.UI.toast('🔓 Доступ владельца открыт');
@@ -218,5 +218,4 @@ window.VenueAPI = {
             if (window.UI) window.UI.toast('❌ Неверный ПИН-код', true);
         }
     }
-
 };

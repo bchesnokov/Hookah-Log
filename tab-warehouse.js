@@ -143,11 +143,11 @@ window.renderWarehouseTab = function (container) {
 
 			container.querySelectorAll('.wh-edit-g').forEach(btn => {
 				btn.addEventListener('click', () => {
-					window.VenueAPI.requireAdmin(() => {
+					window.VenueAPI.requireAdmin(async () => {
 						const w = window.VenueAPI.getWarehouse();
 						const item = w.tobacco.find(x => x.id === btn.dataset.id);
 						if (!item) return;
-						const nextG = prompt('Текущий остаток в граммах (' + item.brand + ' ' + item.taste + '):', item.grams);
+						const nextG = await window.UI.prompt('✏️ Остаток в граммах', item.brand + ' — ' + item.taste, item.grams);
 						if (nextG === null) return;
 						item.grams = Math.max(0, parseInt(nextG, 10) || 0);
 						window.VenueAPI.saveWarehouse(w);
