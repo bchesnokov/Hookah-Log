@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hookah-diary-v29';
+const CACHE_NAME = 'hookah-diary-v30';
 const ASSETS = [
     './',
     './index.html',

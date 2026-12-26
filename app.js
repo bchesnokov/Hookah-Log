@@ -70,10 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	
     const tabs = document.querySelectorAll('.tab');
     const content = document.getElementById('content');
-    let currentTab = 'constructor';
+	let currentTab = sessionStorage.getItem('hookah_active_tab') || 'constructor';
 
-    function switchTab(tabName) {
+	function switchTab(tabName) {
         currentTab = tabName;
+        sessionStorage.setItem('hookah_active_tab', currentTab);
         document.querySelectorAll('.tab').forEach(t => {
             t.classList.toggle('active', t.dataset.tab === currentTab);
         });
@@ -134,5 +135,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    switchTab('constructor');
+    const isVenue = window.SettingsUI && window.SettingsUI.get().mode === 'venue';
+    if (currentTab === 'venue' && !isVenue) currentTab = 'constructor';
+    if (currentTab === 'friends' && isVenue) currentTab = 'constructor';
+
+    switchTab(currentTab);
 });

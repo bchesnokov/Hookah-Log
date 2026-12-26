@@ -91,7 +91,9 @@
     }
 
     function save(data) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        const prev = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        const merged = Object.assign({}, prev, data);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     }
 
     function addMix(entry) {
@@ -108,7 +110,7 @@
 
     function deleteMix(id) {
         const data = load();
-        data.journal = data.journal.filter(item => item.id !== id);
+        data.journal = data.journal.filter(item => String(item.id) !== String(id));
         save(data);
     }
 

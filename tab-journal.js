@@ -332,6 +332,15 @@ window.renderJournalTab = function (container) {
                 renderList();
             });
         });
+
+        listContainer.querySelectorAll('.delete-mix-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                window.StorageAPI.deleteMix(btn.dataset.id);
+                if (window.UI) window.UI.toast('🗑 Забивка удалена');
+                renderStats();
+                renderList();
+            });
+        });
     }
 
     searchInput.addEventListener('input', () => {
