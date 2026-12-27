@@ -444,6 +444,8 @@ window.renderConstructorTab = function (container) {
     }
 
     function saveAutoDraft() {
+        const hookahEl = document.getElementById('setup-hookah');
+        if (!hookahEl) return;
         const mix = [];
         mixContainer.querySelectorAll('.mix-item').forEach(r => {
             const brand = r.querySelector('.mix-brand').value;
