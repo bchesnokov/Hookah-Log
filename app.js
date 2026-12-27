@@ -68,6 +68,41 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 	
+    // Тихая автопроверка обновлений при каждом открытии приложения
+    setTimeout(async () => {
+        try {
+            const remoteVersion = await fetchRemoteSwVersion();
+            const currentVersion = localStorage.getItem('hookah_active_version');
+
+            if (!remoteVersion) return;
+            if (!currentVersion) {
+                localStorage.setItem('hookah_active_version', remoteVersion);
+                return;
+            }
+
+            if (remoteVersion !== currentVersion) {
+                const banner = document.createElement('div');
+                banner.style.cssText =
+                    'position:fixed;top:14px;left:12px;right:12px;z-index:110;' +
+                    'background:#0f172a;border:1px solid #F59E0B;border-radius:16px;' +
+                    'padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+                    'box-shadow:0 14px 30px rgba(0,0,0,0.65);';
+                banner.innerHTML =
+                    '<div style="font-size:13px;color:#f8fafc;line-height:1.3;">' +
+                        '<strong style="color:#F59E0B;">✨ Вышла новая версия!</strong><br>' +
+                        '<span style="font-size:11px;color:#94a3b8;">Нажмите, чтобы применить свежие функции</span>' +
+                    '</div>' +
+                    '<button type="button" id="auto-upd-apply" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:8px 12px;border-radius:10px;font-size:12px;white-space:nowrap;">Обновить</button>';
+
+                document.body.appendChild(banner);
+
+                banner.querySelector('#auto-upd-apply').addEventListener('click', () => {
+                    if (versionBtn) versionBtn.click();
+                });
+            }
+        } catch (e) {}
+    }, 1500);
+	
     const tabs = document.querySelectorAll('.tab');
     const content = document.getElementById('content');
 	let currentTab = sessionStorage.getItem('hookah_active_tab') || 'constructor';

@@ -159,7 +159,7 @@ window.renderConstructorTab = function (container) {
             .map(b => '<option value="' + b + '">' + b + '</option>')
             .join('');
 
-        const removeHtml = !isFirst ? '<button type="button" class="mix-remove shrink-0">✕</button>' : '';
+		const removeHtml = '<button type="button" class="mix-remove shrink-0">✕</button>';
 
         row.innerHTML =
             '<div class="flex items-center gap-2 mb-2">' +
@@ -289,6 +289,10 @@ window.renderConstructorTab = function (container) {
         }
 
         mixCountLabel.textContent = rows.length + ' / 5 вкусов';
+        rows.forEach(r => {
+            const rem = r.querySelector('.mix-remove');
+            if (rem) rem.classList.toggle('hidden', rows.length <= 1);
+        });
         addTasteBtn.disabled = rows.length >= 5;
         addTasteBtn.style.opacity = rows.length >= 5 ? '0.4' : '1';
 		
@@ -404,6 +408,10 @@ window.renderConstructorTab = function (container) {
         if (draft.note) {
             document.getElementById('mix-note').value = draft.note;
         }
+        const shareEl = document.getElementById('share-friends-chk');
+        if (shareEl && typeof draft.shareToFeed === 'boolean') {
+            shareEl.checked = draft.shareToFeed;
+        }
     }
 
     function saveAutoDraft() {
@@ -417,6 +425,7 @@ window.renderConstructorTab = function (container) {
             mix.push({ brand, taste, percent });
         });
 
+        const shareEl = document.getElementById('share-friends-chk');
         const state = {
             mix: mix,
             setup: {
@@ -433,7 +442,8 @@ window.renderConstructorTab = function (container) {
                 flavor: parseInt(document.getElementById('rate-flavor').value, 10) || 5
             },
             verdict: selectedVerdict,
-            note: document.getElementById('mix-note').value
+            note: document.getElementById('mix-note').value,
+            shareToFeed: shareEl ? shareEl.checked : true
         };
         localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(state));
     }
