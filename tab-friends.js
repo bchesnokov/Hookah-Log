@@ -229,7 +229,7 @@ window.renderFriendsTab = async function (container) {
                         '<strong style="color:#38bdf8;font-size:15px;">@' + g.nick + '</strong>' +
                         '<span style="background:#1e293b;color:#94a3b8;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + g.items.length + ' шт.</span>' +
                     '</div>' +
-                    '<span class="fr-acc-arrow" style="color:#F59E0B;font-size:13px;font-weight:800;transition:transform 0.2s;transform:rotate(' + (isOpen ? '180deg' : '0deg') + ');">▼</span>' +
+                    '<span class="fr-acc-arrow" style="display:inline-block;color:#F59E0B;font-size:13px;font-weight:800;transition:transform 0.2s;transform:rotate(' + (isOpen ? '180deg' : '0deg') + ');">▼</span>' +
                 '</button>' +
                 '<div class="fr-acc-body ' + (isOpen ? '' : 'hidden') + '" data-uid="' + uid + '" style="margin-top:8px;padding-left:4px;border-left:2px solid rgba(56,189,248,0.25);">' +
                     g.items.map(item => renderPostCard(item.post, item.idx, false)).join('') +
@@ -250,7 +250,7 @@ window.renderFriendsTab = async function (container) {
             const willOpen = body.classList.contains('hidden');
             body.classList.toggle('hidden', !willOpen);
             btn.style.borderColor = willOpen ? 'rgba(245,158,11,0.45)' : '#1e293b';
-            if (arrow) arrow.style.transform = willOpen ? 'rotate(180deg)' : '0deg';
+			if (arrow) arrow.textContent = willOpen ? '▲' : '▼';
 
             openMap[uid] = willOpen;
             localStorage.setItem('hookah_friends_accordion', JSON.stringify(openMap));

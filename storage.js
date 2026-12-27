@@ -157,22 +157,60 @@
         reader.readAsText(file);
     }
 
-    function upsertInventory(brand, taste, status) {
+    function upsertInventory(brand, taste, status, grams) {
         const data = load();
-        const existing = data.inventory.find(
+        const idx = data.inventory.findIndex(
             i => i.brand.toLowerCase() === brand.toLowerCase() && i.taste.toLowerCase() === taste.toLowerCase()
         );
-        if (existing) {
-            existing.status = status;
+        const parsedG = (grams !== undefined && grams !== null && grams !== '') ? Math.max(0, Math.round(Number(grams))) : null;
+
+        if (idx >= 0) {
+            data.inventory[idx].status = status;
+            if (parsedG !== null) data.inventory[idx].grams = parsedG;
         } else {
-            data.inventory.unshift({
-                id: 'inv-' + Date.now(),
-                brand: brand,
-                taste: taste,
-                status: status
-            });
+            const item = { id: 'inv-' + Date.now(), brand, taste, status };
+            if (parsedG !== null) item.grams = parsedG;
+            data.inventory.unshift(item);
         }
         save(data);
+    }
+
+    function updateInventoryGrams(id, grams) {
+        const data = load();
+        const item = data.inventory.find(i => String(i.id) === String(id));
+        if (!item) return;
+        if (grams === null || grams === '') {
+            delete item.grams;
+        } else {
+            const val = Math.max(0, Math.round(Number(grams) || 0));
+            item.grams = val;
+            if (val === 0) item.status = 'Закончился';
+            else if (val <= 20 && item.status === 'Много') item.status = 'Мало';
+            else if (val > 20 && item.status === 'Закончился') item.status = 'Много';
+        }
+        save(data);
+    }
+
+    function deductInventoryFromMix(mixItems, bowlWeight) {
+        const weight = Number(bowlWeight) || 18;
+        const data = load();
+        let deductedCount = 0;
+
+        (mixItems || []).forEach(m => {
+            const item = data.inventory.find(
+                i => i.brand.toLowerCase() === m.brand.toLowerCase() && i.taste.toLowerCase() === m.taste.toLowerCase()
+            );
+            if (item && typeof item.grams === 'number') {
+                const used = Math.round(((weight * m.percent) / 100) * 10) / 10;
+                item.grams = Math.max(0, Math.round((item.grams - used) * 10) / 10);
+                if (item.grams === 0) item.status = 'Закончился';
+                else if (item.grams <= 20 && item.status === 'Много') item.status = 'Мало';
+                deductedCount++;
+            }
+        });
+
+        if (deductedCount > 0) save(data);
+        return deductedCount;
     }
 
     function updateInventoryStatus(id, status) {
@@ -318,6 +356,8 @@
         getSettings,
         updateSettings,
         getFullCatalog,
-        rememberCustomTobacco
+        rememberCustomTobacco,
+		updateInventoryGrams,
+		deductInventoryFromMix
     };
 })();

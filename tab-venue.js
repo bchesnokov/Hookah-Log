@@ -263,12 +263,62 @@ window.renderVenueTab = function (container) {
             });
 
             listEl.querySelectorAll('.t-occupy-btn').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const g = await window.UI.prompt('👥 Посадка за стол', 'Сколько гостей за столом?', '2');
-                    if (g === null) return;
-                    const m = (await window.UI.prompt('💨 Заказ', 'Какой микс заказали?', 'Ягодный микс')) || 'Микс от мастера';
-                    window.VenueAPI.occupyTable(btn.dataset.id, g, m);
-                    paintTables();
+                btn.addEventListener('click', () => {
+                    const tableId = btn.dataset.id;
+                    const journal = (window.StorageAPI && window.StorageAPI.load().journal) || [];
+                    const recent = journal.slice(0, 5);
+
+                    const modal = document.createElement('div');
+                    modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.84);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+                    const recentHtml = recent.length > 0
+                        ? '<div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin:10px 0 6px;">Выбрать из недавних забивок:</div>' +
+                          '<div style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                          recent.map((j, idx) => {
+                              const title = (j.mix || []).map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
+                              return '<button type="button" class="occ-pick-mix" data-idx="' + idx + '" style="background:#0B0F19;color:#f8fafc;border:1px solid #334155;padding:8px 10px;border-radius:10px;font-size:12px;text-align:left;line-height:1.35;">💨 ' + title + '</button>';
+                          }).join('') +
+                          '</div>'
+                        : '';
+
+                    modal.innerHTML =
+                        '<div style="background:#0f172a;border:1px solid rgba(245,158,11,0.4);border-radius:20px;padding:18px;width:100%;max-width:360px;box-shadow:0 20px 40px rgba(0,0,0,0.6);">' +
+                            '<h3 style="margin:0 0 10px;font-size:17px;color:#F59E0B;">👥 Посадка за стол</h3>' +
+                            '<div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">Количество гостей:</div>' +
+                            '<input type="number" id="occ-guests" value="2" min="1" max="20" style="width:100%;margin-bottom:10px;">' +
+                            recentHtml +
+                            '<div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">Или впишите микс вручную:</div>' +
+                            '<input type="text" id="occ-mix-text" placeholder="Например: Ягодный микс" style="width:100%;margin-bottom:14px;">' +
+                            '<div class="flex gap-2">' +
+                                '<button type="button" id="occ-cancel" class="flex-1" style="background:#1e293b;color:#cbd5e1;padding:10px;border-radius:12px;font-size:13px;font-weight:600;">Отмена</button>' +
+                                '<button type="button" id="occ-ok" class="flex-1" style="background:#F59E0B;color:#0B0F19;padding:10px;border-radius:12px;font-size:13px;font-weight:800;">Посадить</button>' +
+                            '</div>' +
+                        '</div>';
+
+                    document.body.appendChild(modal);
+                    const mixInp = modal.querySelector('#occ-mix-text');
+                    const guestsInp = modal.querySelector('#occ-guests');
+
+                    modal.querySelectorAll('.occ-pick-mix').forEach(pBtn => {
+                        pBtn.addEventListener('click', () => {
+                            const chosen = recent[parseInt(pBtn.dataset.idx, 10)];
+                            if (!chosen) return;
+                            mixInp.value = (chosen.mix || []).map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
+                            modal.querySelectorAll('.occ-pick-mix').forEach(b => b.style.borderColor = '#334155');
+                            pBtn.style.borderColor = '#F59E0B';
+                        });
+                    });
+
+                    modal.querySelector('#occ-cancel').addEventListener('click', () => modal.remove());
+                    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+                    modal.querySelector('#occ-ok').addEventListener('click', () => {
+                        const g = parseInt(guestsInp.value, 10) || 2;
+                        const m = mixInp.value.trim() || 'Микс от мастера';
+                        modal.remove();
+                        window.VenueAPI.occupyTable(tableId, g, m);
+                        paintTables();
+                    });
                 });
             });
 
@@ -513,9 +563,15 @@ window.renderVenueTab = function (container) {
             '<section class="card">' +
                 '<h3>⚙️ Тарифы и стандарты заведения</h3>' +
                 '<div class="flex gap-2 mb-2">' +
-                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Цена (₽)</div><input type="number" id="v-def-price" value="' + db.defaultPrice + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Базовая цена</div><input type="number" id="v-def-price" value="' + db.defaultPrice + '"></div>' +
                     '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Себест. (₽)</div><input type="number" id="v-def-cost" value="' + db.defaultCost + '"></div>' +
                     '<div class="flex-1"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Чаша (г)</div><input type="number" id="v-def-weight" value="' + (db.defaultBowlWeight || 18) + '" min="8" max="40"></div>' +
+                '</div>' +
+                '<div style="font-size:11px;color:#94a3b8;margin:8px 0 4px;">Гибкая цена от числа гостей (необязательно):</div>' +
+                '<div class="flex gap-2 mb-3">' +
+                    '<div class="flex-1"><div style="font-size:10px;color:#64748b;margin-bottom:2px;">1 гость (₽)</div><input type="number" id="v-price-1" placeholder="База" value="' + ((db.guestPricing && db.guestPricing.p1) || '') + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:10px;color:#64748b;margin-bottom:2px;">2–3 гостя (₽)</div><input type="number" id="v-price-23" placeholder="База" value="' + ((db.guestPricing && db.guestPricing.p23) || '') + '"></div>' +
+                    '<div class="flex-1"><div style="font-size:10px;color:#64748b;margin-bottom:2px;">4+ гостей (₽)</div><input type="number" id="v-price-4" placeholder="База" value="' + ((db.guestPricing && db.guestPricing.p4) || '') + '"></div>' +
                 '</div>' +
                 '<button type="button" id="v-save-tariffs" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:9px;font-size:13px;">Сохранить стандарты</button>' +
             '</section>' +
@@ -553,6 +609,11 @@ window.renderVenueTab = function (container) {
             d.defaultPrice = parseInt(document.getElementById('v-def-price').value, 10) || 1500;
             d.defaultCost = parseInt(document.getElementById('v-def-cost').value, 10) || 260;
             d.defaultBowlWeight = Math.max(8, Math.min(40, parseInt(document.getElementById('v-def-weight').value, 10) || 18));
+            d.guestPricing = {
+                p1: parseInt(document.getElementById('v-price-1').value, 10) || 0,
+                p23: parseInt(document.getElementById('v-price-23').value, 10) || 0,
+                p4: parseInt(document.getElementById('v-price-4').value, 10) || 0
+            };
             window.VenueAPI.save(d);
             if (window.UI) window.UI.toast('✅ Стандарты заведения сохранены');
             renderReport();

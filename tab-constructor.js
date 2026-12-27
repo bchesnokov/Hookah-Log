@@ -128,6 +128,15 @@ window.renderConstructorTab = function (container) {
     const totalBadge = document.getElementById('total-badge');
     const mixCountLabel = document.getElementById('mix-count-label');
     const warningBox = document.getElementById('history-warning');
+	
+	const vGuestsInp = document.getElementById('v-order-guests');
+	const vPriceInp = document.getElementById('v-order-price');
+	if (vGuestsInp && vPriceInp && window.VenueAPI && window.VenueAPI.getPriceForGuests) {
+		vPriceInp.value = window.VenueAPI.getPriceForGuests(vGuestsInp.value);
+		vGuestsInp.addEventListener('input', () => {
+			vPriceInp.value = window.VenueAPI.getPriceForGuests(vGuestsInp.value);
+		});
+	}
 
     ['rate-overall', 'rate-strength', 'rate-smoke', 'rate-flavor'].forEach(id => {
         const input = document.getElementById(id);
@@ -157,7 +166,7 @@ window.renderConstructorTab = function (container) {
         const fullCatalog = window.StorageAPI ? window.StorageAPI.getFullCatalog() : window.TOBACCO_CATALOG;
         const brandsHtml = Object.keys(fullCatalog)
             .map(b => '<option value="' + b + '">' + b + '</option>')
-            .join('');
+            .join('') + '<option value="__new_brand__">➕ Новый бренд...</option>';
 
 		const removeHtml = '<button type="button" class="mix-remove shrink-0">✕</button>';
 
@@ -186,7 +195,23 @@ window.renderConstructorTab = function (container) {
         const rangeInput = row.querySelector('.mix-range');
         const percentSpan = row.querySelector('.mix-percent');
 
-        brandSelect.addEventListener('change', () => {
+        brandSelect.addEventListener('change', async () => {
+            if (brandSelect.value === '__new_brand__') {
+                const newB = window.UI && window.UI.prompt
+                    ? await window.UI.prompt('🏷 Новый бренд табака', 'Введите название бренда:')
+                    : prompt('Введите название нового бренда:');
+                if (newB && newB.trim()) {
+                    const cleanB = newB.trim();
+                    const opt = document.createElement('option');
+                    opt.value = cleanB;
+                    opt.textContent = cleanB;
+                    brandSelect.insertBefore(opt, brandSelect.lastElementChild);
+                    brandSelect.value = cleanB;
+                } else {
+                    brandSelect.value = '';
+                }
+            }
+
             const brand = brandSelect.value;
             customInput.value = '';
             customInput.classList.add('hidden');
@@ -206,6 +231,10 @@ window.renderConstructorTab = function (container) {
             customOpt.value = 'custom_input';
             customOpt.textContent = '✎ Свой вариант...';
             tasteSelect.appendChild(customOpt);
+            if (brand && (!cat[brand] || cat[brand].length === 0)) {
+                tasteSelect.value = 'custom_input';
+                tasteSelect.dispatchEvent(new Event('change'));
+            }
             runHistoryCheck();
         });
 
@@ -548,7 +577,11 @@ window.renderConstructorTab = function (container) {
                 return;
             }
         } else {
-            window.UI.toast('✅ Забивка сохранена в Журнал!');
+            const bowlW = (window.SettingsUI && window.SettingsUI.get().bowlWeight) || 18;
+            const deducted = window.StorageAPI.deductInventoryFromMix ? window.StorageAPI.deductInventoryFromMix(mixItems, bowlW) : 0;
+            window.UI.toast(deducted > 0
+                ? '✅ Сохранено! Списано с Полки (' + deducted + ' поз.)'
+                : '✅ Забивка сохранена в Журнал!');
         }
 
         const journalTab = document.querySelector('.tab[data-tab="journal"]');

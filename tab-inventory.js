@@ -36,7 +36,8 @@ window.renderInventoryTab = function (container) {
                     '<option value="Мало">🟡 Мало</option>' +
                     '<option value="Закончился">🔴 Закончился</option>' +
                 '</select>' +
-                '<button type="button" id="btn-add-inv" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.4);padding:10px 16px;">Добавить</button>' +
+                '<input type="number" id="inv-grams" min="0" max="5000" placeholder="Вес (г, необяз.)" style="width:135px !important;">' +
+                '<button type="button" id="btn-add-inv" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.4);padding:10px 14px;">+</button>' +
             '</div>' +
         '</section>' +
 
@@ -64,8 +65,28 @@ window.renderInventoryTab = function (container) {
         opt.textContent = b;
         brandSelect.appendChild(opt);
     });
+    const customBrandOpt = document.createElement('option');
+    customBrandOpt.value = '__new_brand__';
+    customBrandOpt.textContent = '➕ Новый бренд...';
+    brandSelect.appendChild(customBrandOpt);
 
-    brandSelect.addEventListener('change', () => {
+    brandSelect.addEventListener('change', async () => {
+        if (brandSelect.value === '__new_brand__') {
+            const newB = window.UI && window.UI.prompt
+                ? await window.UI.prompt('🏷 Новый бренд табака', 'Введите название бренда (напр. Chabacco):')
+                : prompt('Введите название нового бренда:');
+            if (newB && newB.trim()) {
+                const cleanB = newB.trim();
+                const opt = document.createElement('option');
+                opt.value = cleanB;
+                opt.textContent = cleanB;
+                brandSelect.insertBefore(opt, customBrandOpt);
+                brandSelect.value = cleanB;
+            } else {
+                brandSelect.value = '';
+            }
+        }
+
         const brand = brandSelect.value;
         customInput.value = '';
         customInput.classList.add('hidden');
@@ -85,6 +106,12 @@ window.renderInventoryTab = function (container) {
         customOpt.value = 'custom_input';
         customOpt.textContent = '✎ Свой вариант...';
         tasteSelect.appendChild(customOpt);
+
+        // Если бренд новый и вкусов у него ещё нет — сразу открываем поле ввода вкуса
+        if (brand && (!cat[brand] || cat[brand].length === 0)) {
+            tasteSelect.value = 'custom_input';
+            tasteSelect.dispatchEvent(new Event('change'));
+        }
     });
 
     tasteSelect.addEventListener('change', () => {
@@ -99,15 +126,19 @@ window.renderInventoryTab = function (container) {
         const brand = brandSelect.value;
         const taste = tasteSelect.value === 'custom_input' ? customInput.value.trim() : tasteSelect.value;
         const status = statusSelect.value;
+        const gramsInp = document.getElementById('inv-grams');
+        const gramsVal = gramsInp ? gramsInp.value.trim() : '';
 
         if (!brand || !taste) {
             window.UI.toast('Выбери бренд и вкус!', true);
             return;
         }
 
-        window.StorageAPI.upsertInventory(brand, taste, status);
+        window.StorageAPI.upsertInventory(brand, taste, status, gramsVal);
         window.StorageAPI.rememberCustomTobacco(brand, taste);
         window.UI.toast('Добавлено на полку: ' + brand + ' — ' + taste);
+
+        if (gramsInp) gramsInp.value = '';
 
         customInput.value = '';
         customInput.classList.add('hidden');
@@ -328,26 +359,38 @@ window.renderInventoryTab = function (container) {
         }
 
         listContainer.innerHTML = filtered.map(item => {
+            const hasGrams = typeof item.grams === 'number';
+            const gramsBadge = hasGrams
+                ? ' • <strong style="color:#F59E0B;">' + item.grams + ' г</strong>'
+                : '';
+
             return (
                 '<div class="card flex items-center justify-between gap-2" style="padding:12px;">' +
-                    '<div class="flex-1">' +
+                    '<div class="flex-1 min-w-0">' +
                         '<div style="font-size:15px;font-weight:700;color:#f8fafc;">' + item.taste + '</div>' +
-                        '<div style="font-size:12px;color:#94a3b8;">' + item.brand + '</div>' +
+                        '<div style="font-size:12px;color:#94a3b8;">' + item.brand + gramsBadge + '</div>' +
                     '</div>' +
-                    '<select class="inv-row-status" data-id="' + item.id + '" style="width:auto !important;padding:6px 10px;font-size:12px;">' +
+                    '<button type="button" class="inv-grams-btn" data-id="' + item.id + '" data-grams="' + (hasGrams ? item.grams : '') + '" data-title="' + (item.brand + ' — ' + item.taste).replace(/"/g, '&quot;') + '" ' +
+                        'style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:6px 8px;border-radius:10px;font-size:11px;font-weight:700;">' +
+                        (hasGrams ? item.grams + 'г ✎' : '+ г') +
+                    '</button>' +
+                    '<select class="inv-row-status" data-id="' + item.id + '" style="width:auto !important;padding:6px 8px;font-size:12px;">' +
                         '<option value="Много"' + (item.status === 'Много' ? ' selected' : '') + '>🟢 Много</option>' +
                         '<option value="Мало"' + (item.status === 'Мало' ? ' selected' : '') + '>🟡 Мало</option>' +
                         '<option value="Закончился"' + (item.status === 'Закончился' ? ' selected' : '') + '>🔴 Нет</option>' +
                     '</select>' +
-                    '<button type="button" class="inv-delete-btn" data-id="' + item.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:7px 10px;font-size:12px;">✕</button>' +
+                    '<button type="button" class="inv-delete-btn" data-id="' + item.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:7px 9px;font-size:12px;">✕</button>' +
                 '</div>'
             );
         }).join('');
 
-        listContainer.querySelectorAll('.inv-row-status').forEach(sel => {
-            sel.addEventListener('change', () => {
-                window.StorageAPI.updateInventoryStatus(sel.dataset.id, sel.value);
-                window.UI.toast('Статус обновлён');
+        listContainer.querySelectorAll('.inv-grams-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const val = window.UI && window.UI.prompt
+                    ? await window.UI.prompt('⚖️ Остаток в граммах', btn.dataset.title + ' (оставьте пустым, чтобы убрать граммовку):', btn.dataset.grams)
+                    : prompt('Остаток в граммах:', btn.dataset.grams);
+                if (val === null) return;
+                window.StorageAPI.updateInventoryGrams(btn.dataset.id, val.trim());
                 renderList();
             });
         });

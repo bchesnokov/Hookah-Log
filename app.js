@@ -161,6 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 break;
         }
     }
+    window.switchTab = switchTab;
 
     document.querySelector('nav').addEventListener('click', (e) => {
         const tabBtn = e.target.closest('.tab');

@@ -17,6 +17,7 @@ window.SettingsUI = {
 
     applyMode: function () {
         const cfg = this.get();
+        document.body.setAttribute('data-theme', cfg.theme || 'amber');
         const isVenue = cfg.mode === 'venue';
         const navGrid = document.querySelector('nav > div');
         if (!navGrid) return;
@@ -144,6 +145,23 @@ window.SettingsUI = {
                         ((window.SnowFX && window.SnowFX.isEnabled()) ? 'Вкл' : 'Выкл') +
                     '</button>' +
                 '</div>' +
+				
+                '<div class="mb-3" style="background:#0B0F19;padding:10px 12px;border-radius:12px;border:1px solid #1e293b;">' +
+                    '<div style="font-size:14px;font-weight:600;color:#f8fafc;margin-bottom:8px;">🎨 Цвет интерфейса</div>' +
+                    '<div class="flex gap-2">' +
+                        [
+                            { id: 'amber', name: 'Янтарь', hex: '#F59E0B' },
+                            { id: 'emerald', name: 'Изумруд', hex: '#10b981' },
+                            { id: 'cyan', name: 'Неон', hex: '#38bdf8' },
+                            { id: 'purple', name: 'Аметист', hex: '#a855f7' }
+                        ].map(t => {
+                            const active = (cfg.theme || 'amber') === t.id;
+                            return '<button type="button" class="cfg-theme-btn flex-1" data-theme="' + t.id + '" style="padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;background:#1e293b;color:#f8fafc;border:2px solid ' + (active ? t.hex : 'transparent') + ';">' +
+                                '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + t.hex + ';margin-right:4px;"></span>' + t.name +
+                            '</button>';
+                        }).join('') +
+                    '</div>' +
+                '</div>' +
 
                 '<button type="button" id="cfg-check-update" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:11px;border-radius:12px;font-size:13px;font-weight:700;">' +
                     '🔄 Проверить обновления' +
@@ -212,8 +230,10 @@ window.SettingsUI = {
                     if (window.UI) window.UI.toast(ok ? '✅ Данные восстановлены!' : 'В облаке пока нет копии');
                     if (ok) {
                         close();
-                        const active = document.querySelector('.tab.active');
-                        if (active) active.click();
+                        const cur = sessionStorage.getItem('hookah_active_tab') || 'constructor';
+                        if (typeof window.switchTab === 'function') {
+                            window.switchTab(cur);
+                        }
                     }
                 } catch (e) {
                     if (window.UI) window.UI.toast(e.message, true);
@@ -302,6 +322,16 @@ window.SettingsUI = {
                 snowBtn.style.color = on ? '#0B0F19' : '#cbd5e1';
             });
         }
+
+        overlay.querySelectorAll('.cfg-theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.set({ theme: btn.dataset.theme });
+                this.applyMode();
+                if (window.UI) window.UI.toast('🎨 Цвет темы обновлён');
+                close();
+                this.open();
+            });
+        });
 
         overlay.querySelector('#cfg-check-update').addEventListener('click', () => {
             close();

@@ -1,3 +1,33 @@
+:root {
+    --accent: #F59E0B;
+}
+
+body[data-theme="emerald"] { --accent: #10b981; }
+body[data-theme="cyan"] { --accent: #38bdf8; }
+body[data-theme="purple"] { --accent: #a855f7; }
+
+body[data-theme]:not([data-theme="amber"]) .text-amber-400,
+body[data-theme]:not([data-theme="amber"]) .text-amber-500 {
+    color: var(--accent) !important;
+}
+body[data-theme]:not([data-theme="amber"]) .bg-amber-500,
+body[data-theme]:not([data-theme="amber"]) #save-mix-btn {
+    background-color: var(--accent) !important;
+    color: #0B0F19 !important;
+}
+body[data-theme]:not([data-theme="amber"]) .border-amber-500 {
+    border-color: var(--accent) !important;
+}
+body[data-theme]:not([data-theme="amber"]) .tab.active {
+    color: var(--accent) !important;
+}
+body[data-theme]:not([data-theme="amber"]) input[type="range"] {
+    accent-color: var(--accent) !important;
+}
+body[data-theme]:not([data-theme="amber"]) .card h3 {
+    color: var(--accent) !important;
+}
+
 * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;

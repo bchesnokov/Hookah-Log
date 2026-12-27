@@ -28,6 +28,16 @@ window.VenueAPI = {
         const found = db.masters.find(m => m.active);
         return found ? found.name : (db.masters[0] ? db.masters[0].name : 'Мастер');
     },
+	
+    getPriceForGuests: function (guestsCount) {
+        const db = this.load();
+        const g = Math.max(1, parseInt(guestsCount, 10) || 2);
+        const tiers = db.guestPricing || {};
+        if (g === 1 && tiers.p1 > 0) return Number(tiers.p1);
+        if ((g === 2 || g === 3) && tiers.p23 > 0) return Number(tiers.p23);
+        if (g >= 4 && tiers.p4 > 0) return Number(tiers.p4);
+        return Number(db.defaultPrice) || 1500;
+    },
 
     getWarehouse: function () {
         const db = this.load();
@@ -143,7 +153,7 @@ window.VenueAPI = {
         tbl.hookahs = 1;
         tbl.mix = mix || 'Микс от мастера';
         tbl.master = this.getActiveMaster();
-        tbl.price = db.defaultPrice;
+		tbl.price = this.getPriceForGuests(tbl.guests);
         tbl.cost = db.defaultCost;
         tbl.grams = 18;
         tbl.coals = 3;
