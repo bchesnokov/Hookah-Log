@@ -81,6 +81,15 @@ window.ShareAPI = {
             canvas.height = h;
             const ctx = canvas.getContext('2d');
 
+			const themeColors = {
+				amber: '#F59E0B',
+				emerald: '#10b981',
+				cyan: '#38bdf8',
+				purple: '#a855f7'
+			};
+			const currentTheme = (window.SettingsUI && window.SettingsUI.get().theme) || 'amber';
+			const accent = themeColors[currentTheme] || '#F59E0B';
+
             // Тёмный градиентный фон
             const bg = ctx.createLinearGradient(0, 0, w, h);
             bg.addColorStop(0, '#0B0F19');
@@ -96,7 +105,7 @@ window.ShareAPI = {
             ctx.stroke();
 
             // Шапка карточки
-            ctx.fillStyle = '#F59E0B';
+            ctx.fillStyle = accent;
             ctx.font = 'bold 44px sans-serif';
             ctx.fillText('КАЛЬЯНЩИК', 96, 140);
 
@@ -112,7 +121,7 @@ window.ShareAPI = {
             ctx.roundRect(w - 370, 95, 274, 88, 22);
             ctx.fill();
 
-            ctx.fillStyle = '#F59E0B';
+            ctx.fillStyle = accent;
             ctx.font = 'bold 36px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('★ ' + rating + '/5 • ' + verdict, w - 233, 150);
@@ -133,7 +142,7 @@ window.ShareAPI = {
                 ctx.font = 'bold 38px sans-serif';
                 ctx.fillText(m.brand + ' — ' + m.taste, 96, y);
 
-                ctx.fillStyle = '#F59E0B';
+                ctx.fillStyle = accent;
                 ctx.font = 'bold 40px sans-serif';
                 ctx.textAlign = 'right';
                 ctx.fillText(m.percent + '%', w - 96, y);
@@ -147,7 +156,7 @@ window.ShareAPI = {
 
                 // Заполнение прогресс-бара
                 const barW = Math.max(24, Math.round(((w - 192) * m.percent) / 100));
-                ctx.fillStyle = '#F59E0B';
+                ctx.fillStyle = accent;
                 ctx.beginPath();
                 ctx.roundRect(96, y + 20, barW, 22, 11);
                 ctx.fill();
@@ -166,7 +175,7 @@ window.ShareAPI = {
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            ctx.fillStyle = '#F59E0B';
+            ctx.fillStyle = accent;
             ctx.font = 'bold 28px sans-serif';
             ctx.fillText('СЕТАП И ЖАР', 130, setupY + 52);
 
