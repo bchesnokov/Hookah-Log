@@ -1,31 +1,78 @@
 :root {
     --accent: #F59E0B;
+    --accent-soft: rgba(245, 158, 11, 0.16);
 }
 
-body[data-theme="emerald"] { --accent: #10b981; }
-body[data-theme="cyan"] { --accent: #38bdf8; }
-body[data-theme="purple"] { --accent: #a855f7; }
+body[data-theme="emerald"] {
+    --accent: #10b981;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+}
+body[data-theme="cyan"] {
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+}
+body[data-theme="purple"] {
+    --accent: #a855f7;
+    --accent-soft: rgba(168, 85, 247, 0.16);
+}
 
 body[data-theme]:not([data-theme="amber"]) .text-amber-400,
-body[data-theme]:not([data-theme="amber"]) .text-amber-500 {
-    color: var(--accent) !important;
-}
-body[data-theme]:not([data-theme="amber"]) .bg-amber-500,
-body[data-theme]:not([data-theme="amber"]) #save-mix-btn {
-    background-color: var(--accent) !important;
-    color: #0B0F19 !important;
-}
-body[data-theme]:not([data-theme="amber"]) .border-amber-500 {
-    border-color: var(--accent) !important;
-}
+body[data-theme]:not([data-theme="amber"]) .text-amber-500,
+body[data-theme]:not([data-theme="amber"]) .card h3,
+body[data-theme]:not([data-theme="amber"]) #header-badge,
+body[data-theme]:not([data-theme="amber"]) #add-taste-btn,
 body[data-theme]:not([data-theme="amber"]) .tab.active {
     color: var(--accent) !important;
 }
+
+body[data-theme]:not([data-theme="amber"]) .bg-amber-500,
+body[data-theme]:not([data-theme="amber"]) #save-mix-btn,
+body[data-theme]:not([data-theme="amber"]) #total-badge.bg-amber-500 {
+    background-color: var(--accent) !important;
+    color: #0B0F19 !important;
+}
+
+body[data-theme]:not([data-theme="amber"]) .border-amber-500,
+body[data-theme]:not([data-theme="amber"]) select:focus,
+body[data-theme]:not([data-theme="amber"]) input:focus,
+body[data-theme]:not([data-theme="amber"]) textarea:focus {
+    border-color: var(--accent) !important;
+}
+
+body[data-theme]:not([data-theme="amber"]) .logo-box,
+body[data-theme]:not([data-theme="amber"]) #add-taste-btn {
+    border-color: var(--accent) !important;
+}
+
+body[data-theme]:not([data-theme="amber"]) nav .tab.active {
+    background: var(--accent-soft) !important;
+}
+
 body[data-theme]:not([data-theme="amber"]) input[type="range"] {
     accent-color: var(--accent) !important;
 }
-body[data-theme]:not([data-theme="amber"]) .card h3 {
+
+body[data-theme]:not([data-theme="amber"]) input[type="range"]::-webkit-slider-thumb {
+    background: var(--accent) !important;
+}
+
+/* Автоперехват инлайн-стилей с янтарным цветом #F59E0B во всех вкладках */
+body[data-theme]:not([data-theme="amber"]) [style*="color:#F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="color: #F59E0B"] {
     color: var(--accent) !important;
+}
+
+body[data-theme]:not([data-theme="amber"]) [style*="background:#F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="background: #F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="linear-gradient(135deg,#F59E0B"] {
+    background: var(--accent) !important;
+    color: #0B0F19 !important;
+}
+
+body[data-theme]:not([data-theme="amber"]) [style*="border-color:#F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="border-color:rgba(245,158,11"],
+body[data-theme]:not([data-theme="amber"]) [style*="border:1px solid rgba(245,158,11"] {
+    border-color: var(--accent) !important;
 }
 
 * {

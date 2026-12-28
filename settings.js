@@ -163,9 +163,13 @@ window.SettingsUI = {
                     '</div>' +
                 '</div>' +
 
-                '<button type="button" id="cfg-check-update" class="w-full" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:11px;border-radius:12px;font-size:13px;font-weight:700;">' +
+                '<button type="button" id="cfg-check-update" class="w-full mb-2" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:11px;border-radius:12px;font-size:13px;font-weight:700;">' +
                     '🔄 Проверить обновления' +
                 '</button>' +
+                '<button type="button" id="cfg-feedback-btn" class="w-full" style="background:#0B0F19;color:#cbd5e1;border:1px solid #334155;padding:11px;border-radius:12px;font-size:13px;font-weight:600;">' +
+                    '💬 Сообщить об ошибке / Идея' +
+                '</button>' +
+				
                 '<div style="text-align:center;margin-top:12px;">' +
                     '<a href="./privacy.html" target="_blank" style="font-size:12px;color:#64748b;text-decoration:underline;">Политика конфиденциальности (18+)</a>' +
                 '</div>' +
@@ -337,6 +341,72 @@ window.SettingsUI = {
             close();
             const badge = document.getElementById('header-badge');
             if (badge) badge.click();
+        });
+		
+		overlay.querySelector('#cfg-feedback-btn').addEventListener('click', () => {
+            close();
+            const modal = document.createElement('div');
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.84);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+            const userEmail = (sess && sess.user && sess.user.email) ? sess.user.email : '';
+            const appVer = localStorage.getItem('hookah_active_version') || '';
+
+            modal.innerHTML =
+                '<div style="background:#0f172a;border:1px solid rgba(245,158,11,0.4);border-radius:20px;padding:20px;width:100%;max-width:360px;box-shadow:0 20px 40px rgba(0,0,0,0.6);">' +
+                    '<h3 style="margin:0 0 6px;font-size:17px;color:#F59E0B;">💬 Связь с разработчиком</h3>' +
+                    '<p style="margin:0 0 12px;font-size:12px;color:#94a3b8;">Опишите найденную ошибку или предложите новую идею — мы всё читаем!</p>' +
+                    '<select id="fb-cat" style="width:100%;margin-bottom:10px;">' +
+                        '<option value="Ошибка">🐞 Нашёл ошибку</option>' +
+                        '<option value="Идея">💡 Идея для улучшения</option>' +
+                        '<option value="Вопрос">❓ Вопрос по работе</option>' +
+                    '</select>' +
+                    '<input type="text" id="fb-contact" placeholder="Ваш email или Telegram (необязательно)" value="' + userEmail + '" style="width:100%;margin-bottom:10px;">' +
+                    '<textarea id="fb-text" rows="4" placeholder="Напишите ваше сообщение..." style="width:100%;margin-bottom:14px;"></textarea>' +
+                    '<div class="flex gap-2">' +
+                        '<button type="button" id="fb-cancel" class="flex-1" style="background:#1e293b;color:#cbd5e1;padding:10px;border-radius:12px;font-size:13px;font-weight:600;">Отмена</button>' +
+                        '<button type="button" id="fb-send" class="flex-1" style="background:#F59E0B;color:#0B0F19;padding:10px;border-radius:12px;font-size:13px;font-weight:800;">Отправить</button>' +
+                    '</div>' +
+                '</div>';
+
+            document.body.appendChild(modal);
+            const textInp = modal.querySelector('#fb-text');
+            textInp.focus();
+
+            modal.querySelector('#fb-cancel').addEventListener('click', () => modal.remove());
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+            modal.querySelector('#fb-send').addEventListener('click', async () => {
+                const msg = textInp.value.trim();
+                if (!msg) {
+                    if (window.UI) window.UI.toast('Введите текст сообщения!', true);
+                    return;
+                }
+                const sendBtn = modal.querySelector('#fb-send');
+                sendBtn.disabled = true;
+                sendBtn.textContent = '...';
+
+                try {
+                    const url = (window.CloudAPI && window.CloudAPI.URL) || 'https://supabase.co';
+                    const headers = window.CloudAPI ? window.CloudAPI.headers(false) : { 'Content-Type': 'application/json' };
+                    const res = await fetch(url + '/rest/v1/app_feedback', {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify([{
+                            user_email: modal.querySelector('#fb-contact').value.trim(),
+                            category: modal.querySelector('#fb-cat').value,
+                            message: msg,
+                            app_version: appVer
+                        }])
+                    });
+                    if (!res.ok) throw new Error('Ошибка отправки');
+                    modal.remove();
+                    if (window.UI) window.UI.toast('✅ Спасибо! Сообщение отправлено разработчику.');
+                } catch (e) {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Отправить';
+                    if (window.UI) window.UI.toast('⚠️ Не удалось отправить. Проверьте интернет.', true);
+                }
+            });
         });
     }
 };
