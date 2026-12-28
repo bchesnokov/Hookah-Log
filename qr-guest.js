@@ -1,3 +1,12 @@
+	function escHtml(str) {
+		return String(str || '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+
 window.QrGuestUI = {
     checkAndOpen: function () {
         const hash = window.location.hash || '';
@@ -80,10 +89,10 @@ window.QrGuestUI = {
                     const label = t.brand + ' — ' + t.taste;
                     const isPicked = selectedTastes.includes(label);
                     return (
-                        '<button type="button" class="qr-taste-chip" data-val="' + label.replace(/"/g, '&quot;') + '" ' +
+                        '<button type="button" class="qr-taste-chip" data-val="' + escHtml(label) + '" ' +
                             'style="text-align:left;padding:9px 12px;border-radius:12px;font-size:13px;width:100%;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;' +
                             (isPicked ? 'background:rgba(245,158,11,0.2);color:#F59E0B;border:1px solid #F59E0B;font-weight:700;' : 'background:#0B0F19;color:#e2e8f0;border:1px solid #1e293b;') + '">' +
-                            '<span>' + label + '</span>' +
+                            '<span>' + escHtml(label) + '</span>' +
                             '<span>' + (isPicked ? '✓' : '+') + '</span>' +
                         '</button>'
                     );
@@ -97,8 +106,8 @@ window.QrGuestUI = {
                           const title = (r.mix || []).map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
                           return (
                               '<div style="padding:10px 0;border-bottom:1px solid #1e293b;">' +
-                                  '<div style="font-size:13px;color:#f8fafc;font-weight:600;margin-bottom:4px;">★ ' + r.rating + ' • ' + title + '</div>' +
-                                  (r.note ? '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">' + r.note + '</div>' : '') +
+                                  '<div style="font-size:13px;color:#f8fafc;font-weight:600;margin-bottom:4px;">★ ' + escHtml(r.rating) + ' • ' + escHtml(title) + '</div>' +
+                                  (r.note ? '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">' + escHtml(r.note) + '</div>' : '') +
                                   '<button type="button" class="qr-pick-recipe" data-idx="' + idx + '" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:6px 12px;font-size:12px;border-radius:8px;">Выбрать этот микс</button>' +
                               '</div>'
                           );
@@ -115,9 +124,9 @@ window.QrGuestUI = {
                 '</section>' +
 
                 '<section class="card" style="border-color:rgba(245,158,11,0.45);">' +
-                    '<h3>Ваш заказ (' + tableName + ')</h3>' +
+                    '<h3>Ваш заказ (' + escHtml(tableName) + ')</h3>' +
                     '<div style="font-size:13px;color:#F59E0B;margin-bottom:8px;min-height:20px;">' +
-                        (selectedTastes.length > 0 ? selectedTastes.join(' + ') : 'Выберите до 3 вкусов выше или готовый микс') +
+                        (selectedTastes.length > 0 ? escHtml(selectedTastes.join(' + ')) : 'Выберите до 3 вкусов выше или готовый микс') +
                     '</div>' +
                     '<input type="text" id="qr-comment" placeholder="Пожелания (покрепче, полегче, без холодка...)" class="mb-3">' +
                     '<button type="button" id="qr-send-order" class="w-full" style="background:#F59E0B;color:#0B0F19;font-weight:800;padding:12px;">🚀 Отправить заказ мастеру</button>' +
