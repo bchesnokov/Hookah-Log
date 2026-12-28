@@ -375,3 +375,40 @@ nav .tab.active {
     background: rgba(245, 158, 11, 0.12);
 }
 
+/* === АДАПТАЦИЯ ПОД ПЛАНШЕТЫ И ПК (ЭКРАНЫ ШИРЕ 768PX) === */
+@media (min-width: 768px) {
+    body {
+        background-color: #060911;
+    }
+
+    header,
+    main#content,
+    nav {
+        max-width: 760px;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    header,
+    nav {
+        border-left: 1px solid #1e293b;
+        border-right: 1px solid #1e293b;
+    }
+
+    main#content {
+        padding: 18px 20px;
+    }
+
+    /* Двухколоночная сетка для списка банок на Полке и карточек Журнала на широком экране */
+    #inv-list,
+    #journal-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    #inv-list > .card,
+    #journal-list > .card {
+        margin-bottom: 0;
+    }
+}
