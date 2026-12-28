@@ -179,7 +179,7 @@ window.ShareAPI = {
             ctx.fillStyle = '#64748b';
             ctx.font = '26px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('bchesnokov.github.io/Hookah-Log', w / 2, h - 85);
+            ctx.fillText('Кальянщик • RuStore', canvas.width / 2, canvas.height - 28);
             ctx.textAlign = 'left';
 
             canvas.toBlob((blob) => resolve(blob), 'image/png');
