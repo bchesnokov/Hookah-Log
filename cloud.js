@@ -150,9 +150,9 @@ window.CloudAPI = {
                 rating: j.ratings ? j.ratings.overall : 5
             }));
 
-        await fetch(this.URL + '/rest/v1/venue_menus?on_conflict=venue_id', {
+        await this.authFetch('/rest/v1/venue_menus?on_conflict=venue_id', {
             method: 'POST',
-            headers: Object.assign({}, this.headers(true), { 'Prefer': 'resolution=merge-duplicates' }),
+            headers: { 'Prefer': 'resolution-merge-duplicates' },
             body: JSON.stringify([{
                 venue_id: sess.user.id,
                 available_tobacco: available,
