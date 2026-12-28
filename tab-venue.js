@@ -1,4 +1,5 @@
 window.renderVenueTab = function (container) {
+	const esc = window.UI ? window.UI.esc : (s => String(s || ''));
     let timerInterval = null;
 
     container.innerHTML =
@@ -56,11 +57,11 @@ window.renderVenueTab = function (container) {
                     orders.map(o =>
                         '<div style="background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px;">' +
                             '<div class="flex items-center justify-between mb-1">' +
-                                '<strong style="color:#F59E0B;font-size:14px;">🪑 ' + o.table_name + '</strong>' +
-                                '<button type="button" class="qr-done-btn" data-oid="' + o.id + '" style="background:#065f46;color:#ecfdf5;padding:4px 10px;font-size:11px;border-radius:8px;font-weight:700;">✓ Принято</button>' +
+                                '<strong style="color:#F59E0B;font-size:14px;">🪑 ' + esc(o.table_name) + '</strong>' +
+                                '<button type="button" class="qr-done-btn" data-oid="' + esc(o.id) + '" style="background:#065f46;color:#ecfdf5;padding:4px 10px;font-size:11px;border-radius:8px;font-weight:700;">✓ Принято</button>' +
                             '</div>' +
-                            '<div style="font-size:13px;color:#f8fafc;">' + o.guest_mix + '</div>' +
-                            (o.comment ? '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">💬 ' + o.comment + '</div>' : '') +
+                            '<div style="font-size:13px;color:#f8fafc;">' + esc(o.guest_mix) + '</div>' +
+                            (o.comment ? '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">💬 ' + esc(o.comment) + '</div>' : '') +
                         '</div>'
                     ).join('') +
                 '</section>';
@@ -176,7 +177,7 @@ window.renderVenueTab = function (container) {
             modal.style.cssText = 'position:fixed;inset:0;z-index:96;background:rgba(2,6,23,0.86);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
             modal.innerHTML =
                 '<div style="width:100%;max-width:360px;background:#0f172a;border:1px solid #334155;border-radius:22px;padding:20px;text-align:center;">' +
-                    '<h3 style="margin:0 0 6px 0;color:#F59E0B;">QR-меню: ' + tableName + '</h3>' +
+                    '<h3 style="margin:0 0 6px 0;color:#F59E0B;">QR-меню: ' + esc(tableName) + '</h3>' +
                     '<p style="font-size:12px;color:#94a3b8;margin:0 0 14px 0;">Скачайте готовый флаер для печати или отправьте ссылку</p>' +
                     '<div style="background:#ffffff;padding:12px;border-radius:16px;display:inline-block;margin-bottom:14px;">' +
                         (qrDataUrl
@@ -235,7 +236,7 @@ window.renderVenueTab = function (container) {
                               '<span>👥 Гостей: <strong>' + (t.guests || 2) + '</strong></span>' +
                               '<span>💨 Кальянов: <strong>' + (t.hookahs || 1) + '</strong></span>' +
                           '</div>' +
-                          '<div style="font-size:12px;color:#94a3b8;">Микс: <span style="color:#f8fafc;">' + (t.mix || 'Стандарт') + '</span> • Мастер: <strong>' + (t.master || '-') + '</strong></div>' +
+                          '<div style="font-size:12px;color:#94a3b8;">Микс: <span style="color:#f8fafc;">' + esc(t.mix || 'Стандарт') + '</span> • Мастер: <strong>' + esc(t.master || '-') + '</strong></div>' +
                       '</div>' +
                       '<div class="flex gap-2">' +
                           '<button type="button" class="t-plus-hookah" data-id="' + t.id + '" style="background:#1e293b;color:#F59E0B;border:1px solid #334155;padding:7px 10px;font-size:12px;border-radius:10px;">+1 кальян</button>' +
@@ -247,9 +248,9 @@ window.renderVenueTab = function (container) {
                 return (
                     '<article class="card" style="' + (isBusy ? 'border-color:rgba(245,158,11,0.45);' : '') + '">' +
                         '<div class="flex items-center justify-between">' +
-                            '<div class="flex items-center gap-2"><strong style="font-size:16px;color:#ffffff;">' + t.name + '</strong>' + timerHtml + '</div>' +
+                            '<div class="flex items-center gap-2"><strong style="font-size:16px;color:#ffffff;">' + esc(t.name) + '</strong>' + timerHtml + '</div>' +
                             '<div class="flex items-center gap-1">' +
-                                '<button type="button" class="t-qr-btn" data-name="' + t.name.replace(/"/g, '&quot;') + '" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 8px;font-size:11px;font-weight:700;border-radius:8px;">QR</button>' +
+                                '<button type="button" class="t-qr-btn" data-name="' + esc(t.name) + '" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 8px;font-size:11px;font-weight:700;border-radius:8px;">QR</button>' +
                                 '<button type="button" class="t-edit-btn" data-id="' + t.id + '" style="background:#1e293b;color:#94a3b8;padding:4px 8px;font-size:12px;border-radius:8px;">✎</button>' +
                                 '<button type="button" class="t-del-btn" data-id="' + t.id + '" style="background:rgba(127,29,29,0.35);color:#fca5a5;padding:4px 8px;font-size:12px;border-radius:8px;">✕</button>' +
                             '</div>' +

@@ -1,4 +1,13 @@
 window.UI = {
+    esc: function (str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    },
+	
     vibrate: function (pattern) {
         if (window.SettingsUI && window.SettingsUI.get().vibration === false) return;
         if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;

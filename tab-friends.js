@@ -51,10 +51,11 @@ window.renderFriendsTab = async function (container) {
     const myNick = (myProf && myProf.nickname) ? myProf.nickname : (sess.user.email || 'user').split('@')[0];
     const myCode = (myProf && myProf.friend_code) ? myProf.friend_code : '------';
 
+    const esc = window.UI ? window.UI.esc : (s => String(s || ''));
     const friendsChips = feed.friends.length > 0
         ? feed.friends.map(f =>
             '<span style="display:inline-flex;align-items:center;gap:6px;background:rgba(56,189,248,0.12);color:#e0f2fe;border:1px solid rgba(56,189,248,0.4);padding:6px 12px;border-radius:12px;font-size:13px;font-weight:700;">' +
-                '<span style="width:7px;height:7px;border-radius:50%;background:#10b981;"></span>' + f.nickname +
+                '<span style="width:7px;height:7px;border-radius:50%;background:#10b981;"></span>' + esc(f.nickname) +
             '</span>'
           ).join('')
         : '<div style="font-size:12px;color:#64748b;padding:4px 0;">Список пуст — введи ник или код друга выше, чтобы видеть его забивки</div>';
@@ -62,7 +63,7 @@ window.renderFriendsTab = async function (container) {
     container.innerHTML =
         '<div class="flex items-center justify-between mb-3">' +
             '<h2 style="margin:0;font-size:20px;font-weight:700;">👥 Тусовка</h2>' +
-            '<button type="button" id="fr-edit-nick" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;">@' + myNick + ' ✎</button>' +
+            '<button type="button" id="fr-edit-nick" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;">@' + esc(myNick) + ' ✎</button>' +
         '</div>' +
 
         '<section class="card">' +
@@ -94,7 +95,7 @@ window.renderFriendsTab = async function (container) {
             '<div style="background:#0f172a;border:1px solid rgba(245,158,11,0.4);border-radius:20px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 40px rgba(0,0,0,0.6);">' +
                 '<h3 style="margin:0 0 6px;font-size:17px;color:#F59E0B;">✏️ Смена никнейма</h3>' +
                 '<p style="margin:0 0 14px;font-size:12px;color:#94a3b8;">Под этим именем твои забивки будут видны в ленте друзей:</p>' +
-                '<input type="text" id="fr-nick-modal-inp" value="' + myNick + '" maxlength="24" placeholder="Введи новый ник..." style="width:100%;margin-bottom:14px;">' +
+				'<input type="text" id="fr-nick-modal-inp" value="' + esc(myNick) + '" maxlength="24" placeholder="Введи новый ник..." style="width:100%;margin-bottom:14px;">' +
                 '<div class="flex gap-2">' +
                     '<button type="button" id="fr-nick-cancel" class="flex-1" style="background:#1e293b;color:#cbd5e1;padding:10px;border-radius:12px;font-size:13px;font-weight:600;">Отмена</button>' +
                     '<button type="button" id="fr-nick-save" class="flex-1" style="background:#F59E0B;color:#0B0F19;padding:10px;border-radius:12px;font-size:13px;font-weight:800;">Сохранить</button>' +
@@ -156,11 +157,11 @@ window.renderFriendsTab = async function (container) {
     // Функция отрисовки одной карточки забивки
     const renderPostCard = (p, globalIdx, isDirectToMe) => {
         const directBadge = isDirectToMe
-            ? '<div style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;margin-bottom:8px;display:inline-block;">🎁 Лично для тебя от @' + (p.author_nick || 'Друг') + '</div>'
+            ? '<div style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;margin-bottom:8px;display:inline-block;">🎁 Лично для тебя от @' + esc(p.author_nick || 'Друг') + '</div>'
             : '';
 
         const mixRows = (p.mix || []).map(m =>
-            '<div style="font-size:13px;color:#f8fafc;margin-bottom:3px;">• <strong>' + m.brand + '</strong> — ' + m.taste + ' <span style="color:#F59E0B;font-weight:700;">(' + m.percent + '%)</span></div>'
+            '<div style="font-size:13px;color:#f8fafc;margin-bottom:3px;">• <strong>' + esc(m.brand) + '</strong> — ' + esc(m.taste) + ' <span style="color:#F59E0B;font-weight:700;">(' + (Number(m.percent) || 0) + '%)</span></div>'
         ).join('');
 
         const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
@@ -170,14 +171,14 @@ window.renderFriendsTab = async function (container) {
             '<article class="card" style="' + (isDirectToMe ? 'border-color:#F59E0B;box-shadow:0 0 15px rgba(245,158,11,0.12);' : 'margin-bottom:10px;') + '">' +
                 directBadge +
                 '<div class="flex items-center justify-between mb-2">' +
-                    '<div><strong style="color:#38bdf8;font-size:14px;">@' + (p.author_nick || 'Друг') + '</strong> <span style="font-size:11px;color:#64748b;">• ' + dateStr + '</span></div>' +
-                    '<span style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;">★ ' + (p.rating || 5) + '/5</span>' +
+                    '<div><strong style="color:#38bdf8;font-size:14px;">@' + esc(p.author_nick || 'Друг') + '</strong> <span style="font-size:11px;color:#64748b;">• ' + dateStr + '</span></div>' +
+                    '<span style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;">★ ' + (Number(p.rating) || 5) + '/5</span>' +
                 '</div>' +
                 '<div style="background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px;">' +
                     mixRows +
-                    (setupText ? '<div style="font-size:11px;color:#94a3b8;margin-top:6px;">🏺 ' + setupText + '</div>' : '') +
+                    (setupText ? '<div style="font-size:11px;color:#94a3b8;margin-top:6px;">🏺 ' + esc(setupText) + '</div>' : '') +
                 '</div>' +
-                (p.note ? '<div style="font-size:13px;color:#cbd5e1;margin-bottom:10px;">💬 ' + p.note + '</div>' : '') +
+                (p.note ? '<div style="font-size:13px;color:#cbd5e1;margin-bottom:10px;">💬 ' + esc(p.note) + '</div>' : '') +
                 '<div class="flex gap-2">' +
                     '<button type="button" class="fr-like-btn" data-id="' + p.id + '" data-likes="' + (p.likes || 0) + '" style="background:#1e293b;color:#f43f5e;border:1px solid #334155;padding:8px 12px;font-size:12px;font-weight:700;border-radius:10px;">🔥 ' + (p.likes || 0) + '</button>' +
                     '<button type="button" class="fr-clone-btn flex-1" data-idx="' + globalIdx + '" style="background:#1e293b;color:#10b981;border:1px solid rgba(16,185,129,0.35);padding:8px;font-size:12px;font-weight:700;border-radius:10px;">💨 Забить у себя</button>' +
@@ -226,7 +227,7 @@ window.renderFriendsTab = async function (container) {
                 '<button type="button" class="fr-acc-toggle w-full flex items-center justify-between" data-uid="' + uid + '" ' +
                     'style="background:#0f172a;border:1px solid ' + (isOpen ? 'rgba(245,158,11,0.45)' : '#1e293b') + ';padding:13px 16px;border-radius:16px;text-align:left;">' +
                     '<div class="flex items-center gap-2">' +
-                        '<strong style="color:#38bdf8;font-size:15px;">@' + g.nick + '</strong>' +
+                        '<strong style="color:#38bdf8;font-size:15px;">@' + esc(g.nick) + '</strong>' +
                         '<span style="background:#1e293b;color:#94a3b8;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + g.items.length + ' шт.</span>' +
                     '</div>' +
                     '<span class="fr-acc-arrow" style="display:inline-block;color:#F59E0B;font-size:13px;font-weight:800;transition:transform 0.2s;transform:rotate(' + (isOpen ? '180deg' : '0deg') + ');">▼</span>' +
