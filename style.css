@@ -56,23 +56,33 @@ body[data-theme]:not([data-theme="amber"]) input[type="range"]::-webkit-slider-t
     background: var(--accent) !important;
 }
 
-/* Автоперехват инлайн-стилей с янтарным цветом #F59E0B во всех вкладках */
+/* добавлен перехват rgb(245, 158, 11) и SVG-логотипа в шапке */
+/* Автоперехват инлайн-стилей с янтарным цветом во всех вкладках */
 body[data-theme]:not([data-theme="amber"]) [style*="color:#F59E0B"],
-body[data-theme]:not([data-theme="amber"]) [style*="color: #F59E0B"] {
+body[data-theme]:not([data-theme="amber"]) [style*="color: #F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="color: rgb(245, 158, 11)"] {
     color: var(--accent) !important;
 }
 
 body[data-theme]:not([data-theme="amber"]) [style*="background:#F59E0B"],
 body[data-theme]:not([data-theme="amber"]) [style*="background: #F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="background: rgb(245, 158, 11)"],
+body[data-theme]:not([data-theme="amber"]) [style*="background-color: rgb(245, 158, 11)"],
 body[data-theme]:not([data-theme="amber"]) [style*="linear-gradient(135deg,#F59E0B"] {
     background: var(--accent) !important;
     color: #0B0F19 !important;
 }
 
 body[data-theme]:not([data-theme="amber"]) [style*="border-color:#F59E0B"],
+body[data-theme]:not([data-theme="amber"]) [style*="border-color: rgb(245, 158, 11)"],
 body[data-theme]:not([data-theme="amber"]) [style*="border-color:rgba(245,158,11"],
 body[data-theme]:not([data-theme="amber"]) [style*="border:1px solid rgba(245,158,11"] {
     border-color: var(--accent) !important;
+}
+
+/* Заодно перекрасим иконку кальяна в левом верхнем углу */
+body[data-theme]:not([data-theme="amber"]) .logo-box svg {
+    stroke: var(--accent) !important;
 }
 
 * {
