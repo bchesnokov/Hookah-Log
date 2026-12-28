@@ -262,9 +262,10 @@ window.CloudAPI = {
         const q = query.trim();
         if (!q) return;
 
-        const res = await this.authFetch(
-            '/rest/v1/profiles?or=(nickname.ilike.' + encodeURIComponent(q) + ',friend_code.eq.' + encodeURIComponent(q.toLowerCase()) + ')&select=*'
-        );
+        const res = await this.authFetch('/rest/v1/rpc/find_friend_by_query', {
+            method: 'POST',
+            body: JSON.stringify({ q: q })
+        });
         const users = await res.json().catch(() => []);
         if (!Array.isArray(users) || users.length === 0) throw new Error('Пользователь не найден');
 
@@ -300,7 +301,10 @@ window.CloudAPI = {
         if (!pRes.ok) throw new Error('Не удалось загрузить ленту');
         const posts = await pRes.json().catch(() => []);
 
-        const profRes = await this.authFetch('/rest/v1/profiles?id=in.(' + idsList + ')&select=id,nickname,friend_code');
+        const profRes = await this.authFetch('/rest/v1/rpc/get_my_friends_profiles', {
+            method: 'POST',
+            body: JSON.stringify({})
+        });
         const profiles = await profRes.json().catch(() => []);
 
         const otherIds = Array.from(friendIds).filter(id => id !== sess.user.id);
