@@ -136,7 +136,7 @@ window.renderVenueTab = function (container) {
                 // Инструкция для гостя внизу
                 ctx.fillStyle = '#f8fafc';
                 ctx.font = 'bold 30px sans-serif';
-                ctx.fillText('Отсканируйте камеру телефона', w / 2, 790);
+                ctx.fillText('Отсканируйте камерой телефона', w / 2, 790);
 
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '25px sans-serif';
