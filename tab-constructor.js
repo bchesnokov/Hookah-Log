@@ -52,7 +52,7 @@ window.renderConstructorTab = function (container) {
     const allHookahs = [...new Set([...garageHookahs, ...window.DEFAULT_SETUP.hookahs])];
     const garageBowls = (db.garage.bowls || []).map(b => b.name);
     const allBowls = [...new Set([...garageBowls, ...window.DEFAULT_SETUP.bowls])];
-    const SLICE_COLORS = ['#F59E0B', '#38bdf8', '#10b981', '#a855f7', '#f43f5e'];
+    const SLICE_COLORS = ['#fb923c', '#38bdf8', '#10b981', '#a855f7', '#f43f5e'];
 
     let selectedVerdict = 'Топ';
 
@@ -94,6 +94,7 @@ window.renderConstructorTab = function (container) {
 					'</div>' +
 				'</div>' +
 				'<div id="mix-container"></div>' +
+				'<div id="bowl-visualizer" class="mt-3"></div>' +
 				'<button type="button" id="add-taste-btn" class="w-full mt-3"> + Добавить вкус</button>' +
 			'</section>' +
 			'<section class="card">' +
@@ -244,6 +245,7 @@ window.renderConstructorTab = function (container) {
                 tasteSelect.dispatchEvent(new Event('change'));
             }
             runHistoryCheck();
+			updateBowlVisualizer();
         });
 
         tasteSelect.addEventListener('change', () => {
@@ -253,6 +255,7 @@ window.renderConstructorTab = function (container) {
                 customInput.focus();
             }
             runHistoryCheck();
+			updateBowlVisualizer();
         });
 
         customInput.addEventListener('input', runHistoryCheck);
@@ -268,6 +271,7 @@ window.renderConstructorTab = function (container) {
                 row.remove();
                 recalcTotal();
                 runHistoryCheck();
+				updateBowlVisualizer();
             });
         }
 
@@ -332,10 +336,136 @@ window.renderConstructorTab = function (container) {
         });
         addTasteBtn.disabled = rows.length >= 5;
         addTasteBtn.style.opacity = rows.length >= 5 ? '0.4' : '1';
-		
-		const vWeightEl = document.getElementById('v-bowl-weight');
-		if (vWeightEl)
-			vWeightEl.addEventListener('input', recalcTotal);
+        updateBowlVisualizer();
+    }
+
+    function getTasteColorAndTag(taste) {
+        const t = (taste || '').toLowerCase();
+        if (/(mint|ice|supernova|frost|arctic|moroz|мят|лед|холод|хвоя|пихта|needls|experimint)/.test(t)) {
+            return { color: '#38bdf8', prof: 'fresh', label: '❄️ Свежесть' };
+        }
+        if (/(lemon|lime|grapefruit|orange|sour|pomelo|pineapple|kiwi|passion|maracuja|currant|лимон|лайм|грейп|ананас|киви|маракуй|смородин)/.test(t)) {
+            return { color: '#a3e635', prof: 'sour', label: '🍋 Кислинка' };
+        }
+        if (/(vanilla|cream|caramel|chocolate|waffle|cheesecake|cookie|pie|cola|tea|coffee|bacon|corn|ваниль|крем|карамел|шоколад|вафл|чизкейк|пирог|кола|чай|кофе)/.test(t)) {
+            return { color: '#f59e0b', prof: 'dessert', label: '🍰 Десерт' };
+        }
+        return { color: '#fb7185', prof: 'sweet', label: '🍓 Сладость' };
+    }
+
+    function updateBowlVisualizer() {
+        const box = document.getElementById('bowl-visualizer');
+        if (!box) return;
+
+        const rows = Array.from(mixContainer.querySelectorAll('.mix-item'));
+        const items = [];
+        let total = 0;
+
+        rows.forEach((r, idx) => {
+            const brand = (r.querySelector('.mix-brand') || {}).value || '';
+            const tasteSel = r.querySelector('.mix-taste');
+            const customInp = r.querySelector('.mix-custom');
+            const taste = (tasteSel && tasteSel.value === 'custom_input')
+                ? (customInp ? customInp.value.trim() : '')
+                : (tasteSel ? tasteSel.value : '');
+            const pct = parseInt((r.querySelector('.mix-range') || {}).value, 10) || 0;
+            const sliceColor = SLICE_COLORS[idx % SLICE_COLORS.length];
+            if (pct > 0 && (brand || taste)) {
+                total += pct;
+                items.push({ brand, taste, pct, color: sliceColor, meta: getTasteColorAndTag(taste) });
+            }
+        });
+
+        const isReady = total === 100 && items.length > 0;
+        const isOver = total > 100;
+
+        // Строим слои внутри крупной современной чаши снизу вверх (цвета строго совпадают с точками вкусов)
+        const bowlTopY = 26;
+        const bowlH = 44;
+        let currentBottom = bowlTopY + bowlH;
+        const clampedTotal = Math.min(100, total);
+        let layersSvg = '';
+
+        items.forEach(it => {
+            const layerH = Math.max(2, (it.pct / 100) * bowlH);
+            const y = currentBottom - layerH;
+            currentBottom = y;
+            layersSvg +=
+                '<rect x="18" y="' + y.toFixed(1) + '" width="104" height="' + layerH.toFixed(1) + '" ' +
+                    'fill="' + it.color + '" fill-opacity="0.85" ' +
+                    'style="transition:all 0.25s ease;"/>';
+        });
+
+        // Дымок в цвет выбранной темы (var(--accent)), появляется при 100%
+        const smokeSvg = isReady
+            ? '<g style="color:var(--accent, #F59E0B);">' +
+                  '<path class="ach-anim-smoke" d="M48 21c0-6 7-6 7-14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+                  '<path class="ach-anim-smoke" style="animation-delay:0.6s;" d="M70 22c0-6 7-6 7-15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+                  '<path class="ach-anim-smoke" style="animation-delay:1.2s;" d="M92 21c0-6 7-6 7-14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' +
+              '</g>'
+            : '';
+
+        let hintText = items.length === 0
+            ? 'Выбери бренд и вкус выше, чтобы наполнить чашу'
+            : 'Двигай ползунки, чтобы заполнить чашу до 100%';
+
+        if (isOver) {
+            hintText = '⚠️ Перебор: сейчас ' + total + '% (убавь лишние ' + (total - 100) + '%)';
+        } else if (items.length > 0) {
+            const profs = new Set(items.map(i => i.meta.prof));
+            const hasFresh = items.find(i => i.meta.prof === 'fresh');
+            if (isReady) {
+                if (hasFresh && hasFresh.pct >= 30) {
+                    hintText = '❄️ Мощный ледяной микс (' + hasFresh.pct + '% свежести) — бодрит с первой затяжки';
+                } else if (profs.has('sour') && profs.has('sweet')) {
+                    hintText = '🔥 Идеальный баланс: яркая кислинка + ягодно-фруктовая сладость';
+                } else if (profs.has('dessert') && !profs.has('sour') && !hasFresh) {
+                    hintText = '🍰 Насыщенный десерт — можно добавить 10% цитруса или мяты для лёгкости';
+                } else if (hasFresh) {
+                    hintText = '✨ Отличная пропорция: яркая основа и ' + hasFresh.pct + '% освежающего холодка';
+                } else {
+                    hintText = '💨 Чаша готова к забивке! Отличное сочетание вкусов';
+                }
+            } else {
+                hintText = 'Осталось добавить ещё ' + (100 - total) + '% до полной чаши';
+            }
+        }
+
+        const esc = window.UI ? window.UI.esc : (s => String(s || ''));
+        const legendHtml = items.map(it =>
+            '<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#e2e8f0;background:#0f172a;border:1px solid #1e293b;padding:3px 9px;border-radius:999px;">' +
+                '<span style="width:8px;height:8px;border-radius:50%;background:' + it.color + ';flex-shrink:0;"></span>' +
+                esc(it.taste || it.brand || 'Вкус') + ' <strong>' + it.pct + '%</strong>' +
+            '</span>'
+        ).join('');
+
+        const strokeCol = isReady ? 'var(--accent, #F59E0B)' : '#64748b';
+
+        box.innerHTML =
+            '<div style="background:#0B0F19;border:1px solid ' + (isReady ? 'var(--accent, #F59E0B)' : '#1e293b') + ';border-radius:14px;padding:12px 14px;transition:border-color 0.25s;">' +
+                '<div class="flex items-center gap-4">' +
+                    '<svg viewBox="0 0 140 92" width="132" height="86" fill="none" style="flex-shrink:0;">' +
+                        '<defs>' +
+                            '<clipPath id="bowl-modern-clip">' +
+                                '<path d="M22 27 H118 L108 62 Q105 69 94 70 H46 Q35 69 32 62 Z"/>' +
+                            '</clipPath>' +
+                        '</defs>' +
+                        smokeSvg +
+                        '<g clip-path="url(#bowl-modern-clip)">' +
+                            layersSvg +
+                        '</g>' +
+                        '<rect x="19" y="25" width="102" height="4.5" rx="2.2" fill="#0B0F19" stroke="' + strokeCol + '" stroke-width="2"/>' +
+                        '<path d="M22 29.5 L32 62 Q35 69 46 70 H94 Q105 69 108 62 L118 29.5" stroke="' + strokeCol + '" stroke-width="2.3" stroke-linejoin="round"/>' +
+                        '<path d="M58 70 L55 83 H85 L82 70" stroke="' + strokeCol + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+                        '<path d="M51 83 H89" stroke="' + strokeCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
+                        '<text x="70" y="53" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" style="text-shadow:0 1px 4px rgba(0,0,0,0.95);">' + clampedTotal + '%</text>' +
+                    '</svg>' +
+                    '<div class="flex-1 min-w-0" style="padding-left:4px;">' +
+                        '<div style="font-size:12px;font-weight:700;color:' + (isReady ? 'var(--accent, #F59E0B)' : '#e2e8f0') + ';margin-bottom:8px;line-height:1.35;">' + hintText + '</div>' +
+                        '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + legendHtml + '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
     }
 
     function collectMixItems() {

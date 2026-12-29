@@ -68,7 +68,7 @@ window.renderFriendsTab = async function (container) {
 
         '<section class="card">' +
             '<div class="flex items-center justify-between mb-2">' +
-                '<span style="font-size:12px;color:#94a3b8;">Твой код для друзей: <strong style="color:#10b981;font-size:14px;letter-spacing:1px;">' + myCode + '</strong></span>' +
+                '<span style="font-size:12px;color:#94a3b8;">Твой код для друзей: <strong style="color:var(--accent, #F59E0B);font-size:14px;letter-spacing:1px;">' + myCode + '</strong></span>' +
                 '<button type="button" id="fr-copy-code" style="background:#1e293b;color:#cbd5e1;padding:4px 8px;border-radius:8px;font-size:11px;">Копировать</button>' +
             '</div>' +
             '<div class="flex gap-2">' +
@@ -150,6 +150,7 @@ window.renderFriendsTab = async function (container) {
             if (window.UI) window.UI.toast(e.message, true);
         }
     });
+
     const postsEl = document.getElementById('fr-posts-list');
     const visiblePosts = (feed.posts || []).filter(p => !p.target_user_id || p.target_user_id === sess.user.id || p.user_id === sess.user.id);
 
@@ -161,12 +162,7 @@ window.renderFriendsTab = async function (container) {
         return;
     }
 
-    // Функция отрисовки одной карточки забивки
     const renderPostCard = (p, globalIdx, isDirectToMe) => {
-        const directBadge = isDirectToMe
-            ? '<div style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:11px;font-weight:800;padding:4px 10px;border-radius:8px;margin-bottom:8px;display:inline-block;">🎁 Лично для тебя от @' + esc(p.author_nick || 'Друг') + '</div>'
-            : '';
-
         const mixRows = (p.mix || []).map(m =>
             '<div style="font-size:13px;color:#f8fafc;margin-bottom:3px;">• <strong>' + esc(m.brand) + '</strong> — ' + esc(m.taste) + ' <span style="color:#F59E0B;font-weight:700;">(' + (Number(m.percent) || 0) + '%)</span></div>'
         ).join('');
@@ -175,10 +171,9 @@ window.renderFriendsTab = async function (container) {
         const setupText = (p.setup && p.setup.bowl) ? (p.setup.bowl + (p.setup.packing ? ', ' + p.setup.packing : '')) : '';
 
         return (
-            '<article class="card" style="' + (isDirectToMe ? 'border-color:#F59E0B;box-shadow:0 0 15px rgba(245,158,11,0.12);' : 'margin-bottom:10px;') + '">' +
-                directBadge +
+			'<article class="card" style="' + (isDirectToMe ? 'border-color:var(--accent, #F59E0B);margin-bottom:8px;' : 'margin-bottom:8px;') + '">' +
                 '<div class="flex items-center justify-between mb-2">' +
-                    '<div><strong style="color:#38bdf8;font-size:14px;">@' + esc(p.author_nick || 'Друг') + '</strong> <span style="font-size:11px;color:#64748b;">• ' + dateStr + '</span></div>' +
+                    '<span style="font-size:12px;color:#94a3b8;font-weight:600;">🕒 ' + dateStr + '</span>' +
                     '<span style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;">★ ' + (Number(p.rating) || 5) + '/5</span>' +
                 '</div>' +
                 '<div style="background:#0B0F19;border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px;">' +
@@ -187,67 +182,111 @@ window.renderFriendsTab = async function (container) {
                 '</div>' +
                 (p.note ? '<div style="font-size:13px;color:#cbd5e1;margin-bottom:10px;">💬 ' + esc(p.note) + '</div>' : '') +
                 '<div class="flex gap-2">' +
-                    '<button type="button" class="fr-like-btn" data-id="' + p.id + '" data-likes="' + (p.likes || 0) + '" style="background:#1e293b;color:#f43f5e;border:1px solid #334155;padding:8px 12px;font-size:12px;font-weight:700;border-radius:10px;">🔥 ' + (p.likes || 0) + '</button>' +
-                    '<button type="button" class="fr-clone-btn flex-1" data-idx="' + globalIdx + '" style="background:#1e293b;color:#10b981;border:1px solid rgba(16,185,129,0.35);padding:8px;font-size:12px;font-weight:700;border-radius:10px;">💨 Забить у себя</button>' +
+                    '<button type="button" class="fr-like-btn" data-id="' + esc(p.id) + '" data-likes="' + (Number(p.likes) || 0) + '" style="background:#1e293b;color:#f43f5e;border:1px solid #334155;padding:8px 12px;font-size:12px;font-weight:700;border-radius:10px;">🔥 ' + (Number(p.likes) || 0) + '</button>' +
+                    '<button type="button" class="fr-clone-btn flex-1" data-idx="' + globalIdx + '" style="background:#1e293b;color:var(--accent, #F59E0B);border:1px solid var(--accent, #F59E0B);padding:8px;font-size:12px;font-weight:700;border-radius:10px;">💨 Забить у себя</button>' +
                 '</div>' +
             '</article>'
         );
     };
 
-    // 1. Личные входящие рецепты показываем сразу сверху
-    let html = '';
+    function groupPostsByAuthor(itemsList) {
+        const map = {};
+        const order = [];
+        itemsList.forEach(item => {
+            const uid = item.post.user_id || 'unknown';
+            if (!map[uid]) {
+                map[uid] = { uid, nick: item.post.author_nick || 'Друг', items: [] };
+                order.push(uid);
+            }
+            map[uid].items.push(item);
+        });
+        return order.map(uid => map[uid]);
+    }
+
+    const directItems = [];
+    const publicItems = [];
     visiblePosts.forEach((p, idx) => {
         if (p.target_user_id === sess.user.id) {
-            html += renderPostCard(p, idx, true);
+            directItems.push({ post: p, idx });
+        } else {
+            publicItems.push({ post: p, idx });
         }
-    });
-
-    // 2. Остальные посты группируем по авторам в аккордеон
-    const groups = {};
-    const groupOrder = [];
-    visiblePosts.forEach((p, idx) => {
-        if (p.target_user_id === sess.user.id) return;
-        const uid = p.user_id || 'unknown';
-        if (!groups[uid]) {
-            groups[uid] = {
-                uid: uid,
-                nick: p.author_nick || 'Друг',
-                items: []
-            };
-            groupOrder.push(uid);
-        }
-        groups[uid].items.push({ post: p, idx: idx });
     });
 
     let openMap = {};
     try {
-        openMap = JSON.parse(localStorage.getItem('hookah_friends_accordion') || '{}');
+        openMap = JSON.parse(localStorage.getItem('hookah_friends_acc_v2') || '{}');
     } catch (e) {}
 
-    groupOrder.forEach((uid, gIdx) => {
-        const g = groups[uid];
-        // По умолчанию открываем только самого первого автора, остальные свёрнуты
-        const isOpen = (uid in openMap) ? !!openMap[uid] : (gIdx === 0);
+    let html = '';
+
+    // 1. Сворачиваемый блок «🎁 Лично для тебя» с вложенной группировкой по отправителям (по умолчанию всё свёрнуто)
+    if (directItems.length > 0) {
+        const isDirectOpen = !!openMap['__direct__'];
+        const directGroups = groupPostsByAuthor(directItems);
+
+        const innerDirectHtml = directGroups.map(g => {
+            const subKey = '__direct_' + g.uid;
+            const isSubOpen = !!openMap[subKey];
+            return (
+                '<div style="margin-left:12px;margin-bottom:8px;padding-left:10px;border-left:2px solid var(--accent, #F59E0B);">' +
+                    '<button type="button" class="fr-acc-toggle w-full flex items-center justify-between" data-uid="' + esc(subKey) + '" ' +
+                        'style="background:#0B0F19;border:1px solid ' + (isSubOpen ? 'var(--accent, #F59E0B)' : '#334155') + ';padding:10px 14px;border-radius:12px;text-align:left;">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<strong style="color:#F59E0B;font-size:14px;">от @' + esc(g.nick) + '</strong>' +
+                            '<span style="background:#1e293b;color:#cbd5e1;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + g.items.length + ' шт.</span>' +
+                        '</div>' +
+                        '<span class="fr-acc-arrow" style="color:#F59E0B;font-size:12px;font-weight:800;">' + (isSubOpen ? '▲' : '▼') + '</span>' +
+                    '</button>' +
+                    '<div class="fr-acc-body ' + (isSubOpen ? '' : 'hidden') + '" data-uid="' + esc(subKey) + '" style="margin-top:8px;margin-left:12px;padding-left:10px;border-left:2px solid #334155;">' +
+                        g.items.map(item => renderPostCard(item.post, item.idx, true)).join('') +
+                    '</div>' +
+                '</div>'
+            );
+        }).join('');
 
         html +=
-            '<div style="margin-bottom:10px;">' +
-                '<button type="button" class="fr-acc-toggle w-full flex items-center justify-between" data-uid="' + uid + '" ' +
-                    'style="background:#0f172a;border:1px solid ' + (isOpen ? 'rgba(245,158,11,0.45)' : '#1e293b') + ';padding:13px 16px;border-radius:16px;text-align:left;">' +
-                    '<div class="flex items-center gap-2">' +
-                        '<strong style="color:#38bdf8;font-size:15px;">@' + esc(g.nick) + '</strong>' +
-                        '<span style="background:#1e293b;color:#94a3b8;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + g.items.length + ' шт.</span>' +
+            '<div style="margin-bottom:14px;">' +
+				'<button type="button" class="fr-acc-toggle w-full flex items-center justify-between" data-uid="__direct__" ' +
+					'style="background:#0f172a;border:1px solid var(--accent, #F59E0B);padding:13px 16px;border-radius:16px;text-align:left;">' +
+					'<div class="flex items-center gap-2">' +
+                        '<strong style="color:#F59E0B;font-size:15px;">🎁 Лично для тебя</strong>' +
+                        '<span style="background:rgba(245,158,11,0.18);color:#F59E0B;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + directItems.length + ' шт.</span>' +
                     '</div>' +
-                    '<span class="fr-acc-arrow" style="display:inline-block;color:#F59E0B;font-size:13px;font-weight:800;transition:transform 0.2s;transform:rotate(' + (isOpen ? '180deg' : '0deg') + ');">▼</span>' +
+                    '<span class="fr-acc-arrow" style="color:#F59E0B;font-size:13px;font-weight:800;">' + (isDirectOpen ? '▲' : '▼') + '</span>' +
                 '</button>' +
-                '<div class="fr-acc-body ' + (isOpen ? '' : 'hidden') + '" data-uid="' + uid + '" style="margin-top:8px;padding-left:4px;border-left:2px solid rgba(56,189,248,0.25);">' +
-                    g.items.map(item => renderPostCard(item.post, item.idx, false)).join('') +
+                '<div class="fr-acc-body ' + (isDirectOpen ? '' : 'hidden') + '" data-uid="__direct__" style="margin-top:8px;">' +
+                    innerDirectHtml +
                 '</div>' +
             '</div>';
-    });
+    }
+
+    // 2. Общая лента друзей (все авторы по умолчанию свёрнуты)
+    if (publicItems.length > 0) {
+        const publicGroups = groupPostsByAuthor(publicItems);
+        html += '<div style="font-size:12px;font-weight:700;color:#94a3b8;margin:4px 0 8px 4px;">🌍 Общая лента друзей</div>';
+
+        publicGroups.forEach(g => {
+            const isOpen = !!openMap[g.uid];
+            html +=
+                '<div style="margin-bottom:10px;">' +
+                    '<button type="button" class="fr-acc-toggle w-full flex items-center justify-between" data-uid="' + esc(g.uid) + '" ' +
+						'style="background:#0f172a;border:1px solid ' + (isOpen ? 'var(--accent, #F59E0B)' : '#1e293b') + ';padding:13px 16px;border-radius:16px;text-align:left;">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<strong style="color:#38bdf8;font-size:15px;">@' + esc(g.nick) + '</strong>' +
+                            '<span style="background:#1e293b;color:#94a3b8;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">' + g.items.length + ' шт.</span>' +
+                        '</div>' +
+                        '<span class="fr-acc-arrow" style="color:#F59E0B;font-size:13px;font-weight:800;">' + (isOpen ? '▲' : '▼') + '</span>' +
+                    '</button>' +
+					'<div class="fr-acc-body ' + (isOpen ? '' : 'hidden') + '" data-uid="' + esc(g.uid) + '" style="margin-top:8px;margin-left:12px;padding-left:10px;border-left:2px solid var(--accent, #F59E0B);">' +
+                        g.items.map(item => renderPostCard(item.post, item.idx, false)).join('') +
+                    '</div>' +
+                '</div>';
+        });
+    }
 
     postsEl.innerHTML = html;
 
-    // Переключение аккордеона по нажатию на ник друга
     postsEl.querySelectorAll('.fr-acc-toggle').forEach(btn => {
         btn.addEventListener('click', () => {
             const uid = btn.dataset.uid;
@@ -257,11 +296,13 @@ window.renderFriendsTab = async function (container) {
 
             const willOpen = body.classList.contains('hidden');
             body.classList.toggle('hidden', !willOpen);
-            btn.style.borderColor = willOpen ? 'rgba(245,158,11,0.45)' : '#1e293b';
-			if (arrow) arrow.textContent = willOpen ? '▲' : '▼';
+            if (uid !== '__direct__') {
+                btn.style.borderColor = willOpen ? 'var(--accent, #F59E0B)' : '#1e293b';
+            }
+            if (arrow) arrow.textContent = willOpen ? '▲' : '▼';
 
             openMap[uid] = willOpen;
-            localStorage.setItem('hookah_friends_accordion', JSON.stringify(openMap));
+            localStorage.setItem('hookah_friends_acc_v2', JSON.stringify(openMap));
         });
     });
 
