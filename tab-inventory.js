@@ -209,10 +209,11 @@ window.renderInventoryTab = function (container) {
         return { banned, tasteScore, brandScore, profileScore };
     }
 
-    function generateSmartMixes(available, journal) {
+    let selectedMood = 'all';
+
+    function generateSmartMixes(available, journal, mood) {
         const prefs = buildUserPreferences(journal);
 
-        // Исключаем вкусы из бана (если после фильтра остаётся хотя бы 2 банки)
         const cleanPool = available.filter(item => {
             const key = item.brand.toLowerCase() + ':' + item.taste.toLowerCase();
             return !prefs.banned.has(key);
@@ -220,39 +221,63 @@ window.renderInventoryTab = function (container) {
         const pool = cleanPool.length >= 2 ? cleanPool : available;
         if (pool.length < 2) return [];
 
-        // Рассчитываем персональный вес каждой банки на основе оценок
         const weightedPool = pool.map(item => {
             const key = item.brand.toLowerCase() + ':' + item.taste.toLowerCase();
-            const prof = window.getTasteProfile ? window.getTasteProfile(item.taste) : 'sweet';
+            const prof = getProfile(item.taste);
             let weight = 1;
             weight += prefs.tasteScore[key] || 0;
             weight += Math.max(0, prefs.brandScore[item.brand] || 0);
             weight += prefs.profileScore[prof] || 0;
+            if (mood && mood !== 'all' && prof === mood) weight += 12;
             if (item.status === 'Мало') weight += 1.5;
-            return { item, weight: Math.max(0.5, weight) };
+            return { item, prof, weight: Math.max(0.5, weight) };
         });
+
+        const moodMatches = mood && mood !== 'all'
+            ? weightedPool.filter(x => x.prof === mood).map(x => x.item)
+            : [];
 
         const results = [];
         const usedSignatures = new Set();
 
-        for (let attempt = 0; attempt < 35 && results.length < 3; attempt++) {
-            // Взвешенная случайная сортировка: любимые вкусы чаще вверху
+        const moodLabels = {
+            all: '✨ Под твой вкус',
+            fresh: '❄️ Свежий вайб',
+            sour: '🍋 Кислый акцент',
+            sweet: '🍓 Сладкий микс',
+            dessert: '🍰 Десертная чаша'
+        };
+
+        for (let attempt = 0; attempt < 45 && results.length < 3; attempt++) {
             const sorted = [...weightedPool]
                 .sort((a, b) => (Math.random() * b.weight) - (Math.random() * a.weight))
                 .map(x => x.item);
 
-            const fresh = sorted.find(x => getProfile(x.taste) == 'fresh');
+            const fresh = sorted.find(x => getProfile(x.taste) === 'fresh');
             const nonFresh = sorted.filter(x => getProfile(x.taste) !== 'fresh');
-            if (nonFresh.length === 0) break;
 
-            const base = nonFresh.at(0);
-            const second = nonFresh.at(1) || fresh;
-            if (!second || (base.brand === second.brand && base.taste === second.taste)) continue;
+            let base = moodMatches.length > 0
+                ? moodMatches[Math.floor(Math.random() * moodMatches.length)]
+                : (nonFresh[0] || sorted[0]);
 
+            const others = sorted.filter(x => !(x.brand === base.brand && x.taste === base.taste));
+            if (others.length === 0) break;
+
+            const second = others[0];
+            const third = others[1];
             const mix = [];
-            if (fresh && nonFresh.length >= 2 && Math.random() > 0.35) {
+
+            if (mood === 'fresh') {
+                mix.push({ brand: base.brand, taste: base.taste, percent: 40 });
+                if (third && getProfile(second.taste) !== 'fresh') {
+                    mix.push({ brand: second.brand, taste: second.taste, percent: 40 });
+                    mix.push({ brand: third.brand, taste: third.taste, percent: 20 });
+                } else {
+                    mix.push({ brand: second.brand, taste: second.taste, percent: 60 });
+                }
+            } else if (fresh && third && !(fresh.brand === base.brand && fresh.taste === base.taste) && !(fresh.brand === second.brand && fresh.taste === second.taste) && Math.random() > 0.35) {
                 mix.push({ brand: base.brand, taste: base.taste, percent: 55 });
-                mix.push({ brand: nonFresh.at(1).brand, taste: nonFresh.at(1).taste, percent: 30 });
+                mix.push({ brand: second.brand, taste: second.taste, percent: 30 });
                 mix.push({ brand: fresh.brand, taste: fresh.taste, percent: 15 });
             } else if (getProfile(second.taste) === 'fresh') {
                 mix.push({ brand: base.brand, taste: base.taste, percent: 85 });
@@ -265,13 +290,14 @@ window.renderInventoryTab = function (container) {
             const sig = mix.map(m => m.brand + ':' + m.taste).sort().join('|');
             if (!usedSignatures.has(sig)) {
                 usedSignatures.add(sig);
-                results.push({ tag: '✨ Под твой вкус', mix });
+                results.push({ tag: moodLabels[mood] || '✨ Под твой вкус', mix });
             }
         }
         return results;
     }
 
-    document.getElementById('btn-what-to-smoke').addEventListener('click', () => {
+    function renderRecommendations() {
+        const esc = window.UI ? window.UI.esc : (s => String(s || ''));
         const db = window.StorageAPI.load();
         const available = db.inventory.filter(i => i.status === 'Много' || i.status === 'Мало');
 
@@ -289,15 +315,37 @@ window.renderInventoryTab = function (container) {
             return;
         }
 
-        // 1. Ищем точные совпадения топовых миксов из Журнала
+        const moods = [
+            { id: 'all', label: '🎲 Любой' },
+            { id: 'fresh', label: '❄️ Свежий' },
+            { id: 'sour', label: '🍋 Кислый' },
+            { id: 'sweet', label: '🍓 Сладкий' },
+            { id: 'dessert', label: '🍰 Десертный' }
+        ];
+
+        const moodChipsHtml =
+            '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:8px 0 4px;">' +
+                moods.map(m => {
+                    const active = selectedMood === m.id;
+                    return '<button type="button" class="rec-mood-btn shrink-0" data-mood="' + m.id + '" ' +
+                        'style="padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;' +
+                        (active ? 'background:#F59E0B;color:#0B0F19;' : 'background:#1e293b;color:#cbd5e1;border:1px solid #334155;') + '">' +
+                        m.label +
+                    '</button>';
+                }).join('') +
+            '</div>';
+
         const journalHits = db.journal
             .filter(entry => {
                 const good = entry.ratings && entry.ratings.overall >= 4;
                 const notBan = entry.verdict !== 'Бан' && entry.verdict !== 'В бан';
                 if (!good || !notBan || !entry.mix || entry.mix.length === 0) return false;
-                return entry.mix.every(m =>
+                const inStock = entry.mix.every(m =>
                     available.some(a => a.brand.toLowerCase() === m.brand.toLowerCase() && a.taste.toLowerCase() === m.taste.toLowerCase())
                 );
+                if (!inStock) return false;
+                if (selectedMood === 'all') return true;
+                return entry.mix.some(m => getProfile(m.taste) === selectedMood);
             })
             .slice(0, 2)
             .map(entry => ({
@@ -306,16 +354,20 @@ window.renderInventoryTab = function (container) {
                 setup: entry.setup
             }));
 
-        // 2. Генерируем персональные миксы на основе оценок
-        const generated = generateSmartMixes(available, db.journal);
+        const generated = generateSmartMixes(available, db.journal, selectedMood);
         const allSuggestions = [...journalHits, ...generated];
+
+        const hasMoodTastes = selectedMood === 'all' || available.some(a => getProfile(a.taste) === selectedMood);
+        const moodNotice = !hasMoodTastes
+            ? '<div style="font-size:11px;color:#94a3b8;background:#0B0F19;padding:6px 10px;border-radius:8px;margin-top:6px;">На полке нет банок этого профиля — собрали лучшие доступные сочетания:</div>'
+            : '';
 
         recBox.classList.remove('hidden');
         const cardsHtml = allSuggestions.map((item, idx) => {
-            const comp = item.mix.map(x => x.brand + ' <strong>' + x.taste + '</strong> (' + x.percent + '%)').join(' + ');
+            const comp = item.mix.map(x => esc(x.brand) + ' <strong>' + esc(x.taste) + '</strong> (' + (Number(x.percent) || 0) + '%)').join(' + ');
             return (
                 '<div style="background:#0B0F19;border:1px solid #334155;border-radius:12px;padding:10px;margin-top:8px;">' +
-                    '<div style="font-size:11px;font-weight:700;color:#F59E0B;margin-bottom:4px;">' + item.tag + '</div>' +
+                    '<div style="font-size:11px;font-weight:700;color:#F59E0B;margin-bottom:4px;">' + esc(item.tag) + '</div>' +
                     '<div style="font-size:13px;color:#f8fafc;line-height:1.4;margin-bottom:8px;">' + comp + '</div>' +
                     '<button type="button" class="apply-rec-btn w-full" data-idx="' + idx + '" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:7px;font-size:12px;">' +
                         '💨 Забить этот микс' +
@@ -327,34 +379,42 @@ window.renderInventoryTab = function (container) {
         recBox.innerHTML =
             '<div class="card" style="border-color:#F59E0B;">' +
                 '<div class="flex items-center justify-between mb-1">' +
-                    '<strong style="color:#F59E0B;font-size:15px;">💡 Рекомендации для тебя:</strong>' +
+                    '<strong style="color:#F59E0B;font-size:15px;">💡 Подбор под настроение:</strong>' +
                     '<div class="flex items-center gap-2">' +
                         '<button type="button" id="reroll-rec" style="background:#1e293b;color:#F59E0B;padding:3px 8px;font-size:11px;border-radius:8px;">🔄 Ещё</button>' +
                         '<button type="button" id="close-rec" style="background:transparent;color:#94a3b8;padding:2px 6px;">✕</button>' +
                     '</div>' +
                 '</div>' +
+                moodChipsHtml +
+                moodNotice +
                 cardsHtml +
             '</div>';
 
-        recBox.querySelectorAll('.apply-rec-btn').forEach(btn => {
+        recBox.querySelectorAll('.rec-mood-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const chosen = allSuggestions.at(parseInt(btn.dataset.idx, 10));
-                if (chosen) {
-                    window.StorageAPI.setDraftMix({ mix: chosen.mix, setup: chosen.setup });
-                    window.UI.toast('Рецепт загружен в Конструктор');
-                    const constructorBtn = document.querySelector('.tab[data-tab="constructor"]');
-                    if (constructorBtn) constructorBtn.click();
-                }
+                selectedMood = btn.dataset.mood;
+                renderRecommendations();
             });
         });
 
-        document.getElementById('reroll-rec').addEventListener('click', () => {
-            document.getElementById('btn-what-to-smoke').click();
-        });
-        document.getElementById('close-rec').addEventListener('click', () => {
-            recBox.classList.add('hidden');
-        });
-    });
+        recBox.querySelectorAll('.apply-rec-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosen = allSuggestions[parseInt(btn.dataset.idx, 10)];
+                if (chosen) {
+                    window.StorageAPI.setDraftMix({ mix: chosen.mix, setup: chosen.setup });
+                    window.UI.toast('Рецепт загружен в Конструктор');
+				const constructorBtn = document.querySelector('.tab[data-tab="constructor"]');
+				if (constructorBtn) constructorBtn.click();
+				}
+			});
+		});
+			document.getElementById('reroll-rec').addEventListener('click', renderRecommendations);
+			document.getElementById('close-rec').addEventListener('click', () => {
+			recBox.classList.add('hidden');
+		});
+	}
+
+	document.getElementById('btn-what-to-smoke').addEventListener('click', renderRecommendations);
 
     // Фильтры по статусу
     document.querySelectorAll('.inv-filter-btn').forEach(btn => {
@@ -390,28 +450,32 @@ window.renderInventoryTab = function (container) {
             return;
         }
 
+        const esc = window.UI ? window.UI.esc : (s => String(s || ''));
         listContainer.innerHTML = filtered.map(item => {
             const hasGrams = typeof item.grams === 'number';
-            const gramsBadge = hasGrams
-                ? ' • <strong style="color:#F59E0B;">' + item.grams + ' г</strong>'
-                : '';
+            const gramsBtnHtml = hasGrams
+                ? '<button type="button" class="inv-grams-btn" data-id="' + esc(item.id) + '" data-grams="' + item.grams + '" data-title="' + esc(item.brand + ' — ' + item.taste) + '" ' +
+                      'style="margin-top:5px;display:inline-flex;align-items:center;gap:4px;background:#1e293b;color:#F59E0B;border:1px solid #334155;padding:3px 8px;border-radius:8px;font-size:11px;font-weight:700;">' +
+                      '⚖️ ' + item.grams + ' г <span style="color:#94a3b8;font-weight:400;">✎</span>' +
+                  '</button>'
+                : '<button type="button" class="inv-grams-btn" data-id="' + esc(item.id) + '" data-grams="" data-title="' + esc(item.brand + ' — ' + item.taste) + '" ' +
+                      'style="margin-top:5px;display:inline-flex;align-items:center;background:#1e293b;color:#94a3b8;border:1px solid #334155;padding:3px 8px;border-radius:8px;font-size:11px;">' +
+                      '+ вес (г)' +
+                  '</button>';
 
             return (
                 '<div class="card flex items-center justify-between gap-2" style="padding:12px;">' +
                     '<div class="flex-1 min-w-0">' +
-                        '<div style="font-size:15px;font-weight:700;color:#f8fafc;">' + item.taste + '</div>' +
-                        '<div style="font-size:12px;color:#94a3b8;">' + item.brand + gramsBadge + '</div>' +
+                        '<div style="font-size:15px;font-weight:700;color:#f8fafc;">' + esc(item.taste) + '</div>' +
+                        '<div style="font-size:12px;color:#94a3b8;">' + esc(item.brand) + '</div>' +
+                        gramsBtnHtml +
                     '</div>' +
-                    '<button type="button" class="inv-grams-btn" data-id="' + item.id + '" data-grams="' + (hasGrams ? item.grams : '') + '" data-title="' + (item.brand + ' — ' + item.taste).replace(/"/g, '&quot;') + '" ' +
-                        'style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;padding:6px 8px;border-radius:10px;font-size:11px;font-weight:700;">' +
-                        (hasGrams ? item.grams + 'г ✎' : '+ г') +
-                    '</button>' +
-                    '<select class="inv-row-status" data-id="' + item.id + '" style="width:auto !important;padding:6px 8px;font-size:12px;">' +
+                    '<select class="inv-row-status" data-id="' + esc(item.id) + '" style="width:auto !important;padding:6px 8px;font-size:12px;">' +
                         '<option value="Много"' + (item.status === 'Много' ? ' selected' : '') + '>🟢 Много</option>' +
                         '<option value="Мало"' + (item.status === 'Мало' ? ' selected' : '') + '>🟡 Мало</option>' +
                         '<option value="Закончился"' + (item.status === 'Закончился' ? ' selected' : '') + '>🔴 Нет</option>' +
                     '</select>' +
-                    '<button type="button" class="inv-delete-btn" data-id="' + item.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:7px 9px;font-size:12px;">✕</button>' +
+                    '<button type="button" class="inv-delete-btn" data-id="' + esc(item.id) + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:7px 9px;font-size:12px;">✕</button>' +
                 '</div>'
             );
         }).join('');
