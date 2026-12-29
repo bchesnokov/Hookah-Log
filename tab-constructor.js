@@ -97,7 +97,10 @@ window.renderConstructorTab = function (container) {
 				'<button type="button" id="add-taste-btn" class="w-full mt-3"> + Добавить вкус</button>' +
 			'</section>' +
 			'<section class="card">' +
-				'<h3 class="text-base font-bold text-amber-400 mb-3">2. Сетап</h3>' +
+				'<div class="flex items-center justify-between mb-3">' +
+					'<h3 class="text-base font-bold text-amber-400" style="margin:0;">2. Сетап</h3>' +
+					'<button type="button" id="open-setup-guide" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700;">❓ Шпаргалка</button>' +
+				'</div>' +
 				'<div class="space-y-2.5">' +
 					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Кальян:</label><select id="setup-hookah" class="flex-1 px-3 py-2 text-sm">' + hookahsOptions + '</select></div>' +
 					'<div class="flex items-center gap-2"><label class="text-xs font-semibold text-slate-300 w-20 shrink-0">Чаша:</label><select id="setup-bowl" class="flex-1 px-3 py-2 text-sm">' + bowlsOptions + '</select></div>' +
@@ -128,6 +131,11 @@ window.renderConstructorTab = function (container) {
     const totalBadge = document.getElementById('total-badge');
     const mixCountLabel = document.getElementById('mix-count-label');
     const warningBox = document.getElementById('history-warning');
+	
+	const guideBtn = document.getElementById('open-setup-guide');
+		if (guideBtn && window.SetupGuideUI) {
+			guideBtn.addEventListener('click', () => window.SetupGuideUI.open('packing'));
+		}
 	
 	const vGuestsInp = document.getElementById('v-order-guests');
 	const vPriceInp = document.getElementById('v-order-price');

@@ -428,6 +428,17 @@ nav .tab.active {
     #journal-list > .card {
         margin-bottom: 0;
     }
+	
+	/* === ДВУХКОЛОНОЧНАЯ ШПАРГАЛКА НА ПК === */
+    #setup-guide-modal > div {
+        max-width: 740px !important;
+    }
+
+    #setup-guide-modal > div > div:last-child {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
 }
 
 /* === АНИМИРОВАННЫЕ SVG-АЧИВКИ === */
