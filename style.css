@@ -430,3 +430,34 @@ nav .tab.active {
     }
 }
 
+/* === АНИМИРОВАННЫЕ SVG-АЧИВКИ === */
+@keyframes ach-float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+}
+@keyframes ach-pulse {
+    0%, 100% { transform: scale(0.94); opacity: 0.75; }
+    50% { transform: scale(1.14); opacity: 1; }
+}
+@keyframes ach-spin-slow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes ach-smoke-rise {
+    0% { transform: translateY(3px) scale(0.85); opacity: 0; }
+    45% { opacity: 1; }
+    100% { transform: translateY(-7px) scale(1.2); opacity: 0; }
+}
+
+.ach-anim-float,
+.ach-anim-pulse,
+.ach-anim-spin,
+.ach-anim-smoke {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.ach-anim-float { animation: ach-float 2.4s ease-in-out infinite; }
+.ach-anim-pulse { animation: ach-pulse 1.8s ease-in-out infinite; }
+.ach-anim-spin { animation: ach-spin-slow 8s linear infinite; }
+.ach-anim-smoke { animation: ach-smoke-rise 2.2s ease-out infinite; }

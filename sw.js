@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hookah-diary-v55';
+const CACHE_NAME = 'hookah-diary-v57';
 const ASSETS = [
     './',
     './index.html',
@@ -23,7 +23,9 @@ const ASSETS = [
 	'./qr-guest.js',
 	'./tab-friends.js',
 	'./privacy.html',
-	'./snow.js'
+	'./snow.js',
+	'./timer.js',
+	'./achievements.js'
 ];
 
 self.addEventListener('install', (event) => {

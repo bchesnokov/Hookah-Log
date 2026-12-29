@@ -80,8 +80,15 @@ window.renderFriendsTab = async function (container) {
                 '<div style="display:flex;flex-wrap:wrap;gap:8px;">' + friendsChips + '</div>' +
             '</div>' +
         '</section>' +
-
+		
+		'<div id="fr-achievements-box"></div>' +
+		
         '<div id="fr-posts-list"></div>';
+		
+	if (window.AchievementsUI) {
+		const myPostsCount = (feed.posts || []).filter(p => p.user_id === sess.user.id).length;
+		window.AchievementsUI.renderShowcase(document.getElementById('fr-achievements-box'), { myPostsCount });
+	}
 
     document.getElementById('fr-copy-code').addEventListener('click', async () => {
         await navigator.clipboard.writeText(myCode).catch(() => {});

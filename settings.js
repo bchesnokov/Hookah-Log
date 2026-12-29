@@ -130,8 +130,8 @@ window.SettingsUI = {
                         '<div style="font-size:14px;font-weight:600;color:#f8fafc;">Тактильный отклик</div>' +
                         '<div style="font-size:11px;color:#94a3b8;">Вибрация при движении ползунков</div>' +
                     '</div>' +
-                    '<button type="button" id="cfg-vibe" style="padding:6px 14px;border-radius:10px;font-size:12px;font-weight:700;' +
-                        (vibeOn ? 'background:#10b981;color:#0B0F19;' : 'background:#334155;color:#cbd5e1;') + '">' +
+                    '<button type="button" id="cfg-vibe" style="padding:6px 14px;border-radius:10px;font-size:12px;font-weight:800;' +
+                        (vibeOn ? 'background:var(--accent, #F59E0B);color:#0B0F19;' : 'background:#334155;color:#cbd5e1;') + '">' +
                         (vibeOn ? 'Вкл' : 'Выкл') +
                     '</button>' +
                 '</div>' +
@@ -140,8 +140,8 @@ window.SettingsUI = {
                         '<div style="font-size:14px;font-weight:600;color:#f8fafc;">❄️ Новогодний снег</div>' +
                         '<div style="font-size:11px;color:#94a3b8;">Праздничная анимация снежинок</div>' +
                     '</div>' +
-                    '<button type="button" id="cfg-snow" style="padding:6px 14px;border-radius:10px;font-size:12px;font-weight:700;' +
-                        ((window.SnowFX && window.SnowFX.isEnabled()) ? 'background:#38bdf8;color:#0B0F19;' : 'background:#334155;color:#cbd5e1;') + '">' +
+                    '<button type="button" id="cfg-snow" style="padding:6px 14px;border-radius:10px;font-size:12px;font-weight:800;' +
+                        ((window.SnowFX && window.SnowFX.isEnabled()) ? 'background:var(--accent, #F59E0B);color:#0B0F19;' : 'background:#334155;color:#cbd5e1;') + '">' +
                         ((window.SnowFX && window.SnowFX.isEnabled()) ? 'Вкл' : 'Выкл') +
                     '</button>' +
                 '</div>' +
@@ -150,7 +150,7 @@ window.SettingsUI = {
                     '<div style="font-size:14px;font-weight:600;color:#f8fafc;margin-bottom:8px;">🎨 Цвет интерфейса</div>' +
                     '<div class="flex gap-2">' +
                         [
-                            { id: 'amber', name: 'Янтарь', hex: '#F59E0B' },
+                            { id: 'amber', name: 'Янтарь', hex: '#f59e0b' },
                             { id: 'emerald', name: 'Изумруд', hex: '#10b981' },
                             { id: 'cyan', name: 'Неон', hex: '#38bdf8' },
                             { id: 'purple', name: 'Аметист', hex: '#a855f7' }
@@ -322,7 +322,7 @@ window.SettingsUI = {
             snowBtn.addEventListener('click', () => {
                 const on = window.SnowFX.toggle();
                 snowBtn.textContent = on ? 'Вкл' : 'Выкл';
-                snowBtn.style.background = on ? '#38bdf8' : '#334155';
+                snowBtn.style.background = on ? 'var(--accent, #F59E0B)' : '#334155';
                 snowBtn.style.color = on ? '#0B0F19' : '#cbd5e1';
             });
         }
@@ -348,7 +348,8 @@ window.SettingsUI = {
             const modal = document.createElement('div');
             modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.84);backdrop-filter:blur(4px);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;';
 
-            const userEmail = (sess && sess.user && sess.user.email) ? sess.user.email : '';
+            const esc = window.UI ? window.UI.esc : (s => String(s || ''));
+            const userEmail = (sess && sess.user && sess.user.email) ? esc(sess.user.email) : '';
             const appVer = localStorage.getItem('hookah_active_version') || '';
 
             modal.innerHTML =

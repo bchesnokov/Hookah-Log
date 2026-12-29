@@ -588,5 +588,6 @@ window.renderConstructorTab = function (container) {
 
         const journalTab = document.querySelector('.tab[data-tab="journal"]');
         if (journalTab) journalTab.click();
+		if (window.AchievementsUI) window.AchievementsUI.checkNewUnlocks();
     });
 };

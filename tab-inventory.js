@@ -176,6 +176,7 @@ window.renderInventoryTab = function (container) {
         tasteSelect.classList.remove('hidden');
         tasteSelect.value = '';
         renderList();
+        if (window.AchievementsUI) window.AchievementsUI.checkNewUnlocks();
     });
 
     // Кнопка «Что забить сейчас?»

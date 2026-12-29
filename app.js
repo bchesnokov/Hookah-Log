@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+    if (window.HookahTimer) {
+        window.HookahTimer.init();
+    }
     if (window.location.hash && window.location.hash.startsWith('#mix=') && window.ShareAPI) {
         const sharedRecipe = window.ShareAPI.decodeMix(window.location.hash.slice(5));
         if (sharedRecipe) {
