@@ -387,6 +387,10 @@ nav .tab.active {
 
 /* === АДАПТАЦИЯ ПОД ПЛАНШЕТЫ И ПК (ЭКРАНЫ ШИРЕ 768PX) === */
 @media (min-width: 768px) {
+    html {
+        scrollbar-gutter: stable;
+    }
+
     body {
         background-color: #060911;
     }
@@ -394,9 +398,12 @@ nav .tab.active {
     header,
     main#content,
     nav {
+        width: 100%;
         max-width: 760px;
         margin-left: auto !important;
         margin-right: auto !important;
+        left: 0;
+        right: 0;
     }
 
     header,
@@ -422,3 +429,4 @@ nav .tab.active {
         margin-bottom: 0;
     }
 }
+

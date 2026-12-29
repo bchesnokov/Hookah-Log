@@ -1,9 +1,12 @@
 window.renderJournalTab = function (container) {
-    let searchQuery = '';
-    let filterVerdict = 'Все';
-    let filterRating = 'Все';
-    let onlyFavorites = false;
-    let statsPeriod = '30d';
+    let savedFilters = {};
+    try { savedFilters = JSON.parse(sessionStorage.getItem('hookah_journal_filters') || '{}'); } catch (e) {}
+
+    let searchQuery = savedFilters.searchQuery || '';
+    let filterVerdict = savedFilters.filterVerdict || 'Все';
+    let filterRating = savedFilters.filterRating || 'Все';
+    let onlyFavorites = !!savedFilters.onlyFavorites;
+    let statsPeriod = savedFilters.statsPeriod || '30d';
 
     container.innerHTML =
         '<div class="flex items-center justify-between mb-3">' +
@@ -55,6 +58,23 @@ window.renderJournalTab = function (container) {
     const verdictSelect = document.getElementById('journal-verdict-filter');
     const ratingSelect = document.getElementById('journal-rating-filter');
     const favFilterBtn = document.getElementById('btn-filter-fav');
+
+    function saveJournalFilters() {
+        sessionStorage.setItem('hookah_journal_filters', JSON.stringify({
+            searchQuery, filterVerdict, filterRating, onlyFavorites, statsPeriod
+        }));
+    }
+
+    searchInput.value = searchQuery;
+    verdictSelect.value = filterVerdict;
+    ratingSelect.value = filterRating;
+    if (onlyFavorites) {
+        favFilterBtn.style.background = '#F59E0B';
+        favFilterBtn.style.color = '#0B0F19';
+        favFilterBtn.style.border = 'none';
+        favFilterBtn.textContent = '★ Показаны только избранные';
+    }
+
     favFilterBtn.addEventListener('click', () => {
         onlyFavorites = !onlyFavorites;
         if (onlyFavorites) {
@@ -68,6 +88,7 @@ window.renderJournalTab = function (container) {
             favFilterBtn.style.border = '1px solid #334155';
             favFilterBtn.textContent = '☆ Показать только избранные';
         }
+        saveJournalFilters();
         renderList();
     });
     const listContainer = document.getElementById('journal-list');
@@ -354,16 +375,19 @@ window.renderJournalTab = function (container) {
 
     searchInput.addEventListener('input', () => {
         searchQuery = searchInput.value;
+        saveJournalFilters();
         renderList();
     });
 
     verdictSelect.addEventListener('change', () => {
         filterVerdict = verdictSelect.value;
+        saveJournalFilters();
         renderList();
     });
 
     ratingSelect.addEventListener('change', () => {
         filterRating = ratingSelect.value;
+        saveJournalFilters();
         renderList();
     });
 

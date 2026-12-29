@@ -122,6 +122,36 @@ window.renderInventoryTab = function (container) {
         }
     });
 
+    function saveInvDraft() {
+        sessionStorage.setItem('hookah_inv_draft', JSON.stringify({
+            brand: brandSelect.value,
+            taste: tasteSelect.value,
+            custom: customInput.value,
+            status: statusSelect.value
+        }));
+    }
+
+    brandSelect.addEventListener('change', saveInvDraft);
+    tasteSelect.addEventListener('change', saveInvDraft);
+    customInput.addEventListener('input', saveInvDraft);
+    statusSelect.addEventListener('change', saveInvDraft);
+
+    try {
+        const savedInv = JSON.parse(sessionStorage.getItem('hookah_inv_draft') || 'null');
+        if (savedInv && savedInv.brand) {
+            brandSelect.value = savedInv.brand;
+            brandSelect.dispatchEvent(new Event('change'));
+            setTimeout(() => {
+                if (savedInv.taste) {
+                    tasteSelect.value = savedInv.taste;
+                    tasteSelect.dispatchEvent(new Event('change'));
+                }
+                if (savedInv.custom) customInput.value = savedInv.custom;
+                if (savedInv.status) statusSelect.value = savedInv.status;
+            }, 0);
+        }
+    } catch (e) {}
+
     document.getElementById('btn-add-inv').addEventListener('click', () => {
         const brand = brandSelect.value;
         const taste = tasteSelect.value === 'custom_input' ? customInput.value.trim() : tasteSelect.value;
@@ -135,6 +165,7 @@ window.renderInventoryTab = function (container) {
         }
 
         window.StorageAPI.upsertInventory(brand, taste, status, gramsVal);
+        sessionStorage.removeItem('hookah_inv_draft');
         window.StorageAPI.rememberCustomTobacco(brand, taste);
         window.UI.toast('Добавлено на полку: ' + brand + ' — ' + taste);
 
