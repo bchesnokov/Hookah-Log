@@ -55,6 +55,60 @@ window.SetupGuideUI = (function () {
                  '</svg>'
         }
     ];
+	
+    const HOOKAH_CARDS = [
+        {
+            title: '🫧 Диффузорная тяга',
+            badge: 'Тихо и мягко',
+            desc: 'На конце погружной шахты есть отверстия (диффузор), разбивающие крупный пузырь воздуха на десятки мелких. Тяга становится лёгкой, бесшумной и плавной.',
+            tip: 'Идеально для: просмотра фильмов, общения и комфортного курения дома.',
+            svg: '<svg viewBox="0 0 120 76" width="120" height="76" fill="none">' +
+                    '<path d="M40 16h40l8 46H32l8-46z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+                    '<path d="M35 44h50" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>' +
+                    '<rect x="55" y="10" width="10" height="44" rx="2" stroke="currentColor" stroke-width="2"/>' +
+                    '<circle class="ach-anim-smoke" cx="46" cy="54" r="2.2" fill="currentColor"/>' +
+                    '<circle class="ach-anim-smoke" style="animation-delay:0.4s;" cx="51" cy="50" r="1.8" fill="currentColor"/>' +
+                    '<circle class="ach-anim-smoke" style="animation-delay:0.8s;" cx="74" cy="54" r="2.2" fill="currentColor"/>' +
+                    '<circle class="ach-anim-smoke" style="animation-delay:1.2s;" cx="69" cy="49" r="1.8" fill="currentColor"/>' +
+                 '</svg>'
+        },
+        {
+            title: '🌊 Классическая тяга',
+            badge: 'Плотная и басовитая',
+            desc: 'Шахта заканчивается открытой трубой без диффузора. Воздух проходит крупными пузырями с характерным приятным «бульканьем» и лёгким сопротивлением на вдохе.',
+            tip: 'Идеально для: любителей классического восточного курения и плотной тяги.',
+            svg: '<svg viewBox="0 0 120 76" width="120" height="76" fill="none">' +
+                    '<path d="M40 16h40l8 46H32l8-46z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+                    '<path d="M35 44h50" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>' +
+                    '<rect x="54" y="10" width="12" height="44" stroke="currentColor" stroke-width="2"/>' +
+                    '<circle class="ach-anim-pulse" cx="47" cy="53" r="4.5" stroke="currentColor" stroke-width="2"/>' +
+                    '<circle class="ach-anim-pulse" style="animation-delay:0.6s;" cx="73" cy="53" r="4.5" stroke="currentColor" stroke-width="2"/>' +
+                 '</svg>'
+        },
+        {
+            title: '📏 Высота шахты (Компакт/Средний/Высокий)',
+            badge: 'Охлаждение и мобильность',
+            desc: 'Компакт (30–40 см) удобно брать в поездки, он даёт более тёплый и насыщенный дым. Высокий (60+ см) лучше охлаждает дым и устойчивее стоит на полу.',
+            tip: 'Золотая середина для дома: средний кальян высотой 45–55 см.',
+            svg: '<svg viewBox="0 0 120 76" width="120" height="76" fill="none">' +
+                    '<path class="ach-anim-float" d="M36 42h14l3 22H33l3-22zM41 30h4v12h-4V30z" stroke="currentColor" stroke-width="2"/>' +
+                    '<path class="ach-anim-float" style="animation-delay:0.5s;" d="M70 34h16l4 30H66l4-30zM76 12h4v22h-4V12z" stroke="currentColor" stroke-width="2"/>' +
+                    '<path d="M26 64h68" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+                 '</svg>'
+        },
+        {
+            title: '🏺 Материалы чаш: Глина, Глазурь, Силикон',
+            badge: 'Вкус и прогрев',
+            desc: 'Глина даёт мягкий, плавный прогрев. Глазурь не впитывает сироп (вкусы не смешиваются) и греет быстрее. Силикон не бьётся и прощает перегрев новичкам.',
+            tip: 'Лайфхак: для ярких фруктов берите глазурь, для десертов и табачности - глину.',
+            svg: '<svg viewBox="0 0 120 76" width="120" height="76" fill="none">' +
+                    '<path d="M24 24h28l-4 20H28l-4-20zM34 44h8v14h-8V44z" stroke="currentColor" stroke-width="2"/>' +
+                    '<path class="ach-anim-pulse" d="M68 24h28l-4 20H72l-4-20zM78 44h8v14h-8V44z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2"/>' +
+                    '<path class="ach-anim-smoke" d="M38 18v-5M82 18v-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+                 '</svg>'
+        }
+    ];
+	
     const BOWL_CARDS = [
         {
             title: '🕳 Прямоток (Турка / Убивашка)',
@@ -79,6 +133,18 @@ window.SetupGuideUI = (function () {
                     '<path d="M53 44l4-18h6l4 18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" fill="rgba(15,23,42,0.9)"/>' +
                     '<path class="ach-anim-float" d="M36 33h16v9H36zM68 33h16v9H68z" fill="currentColor" fill-opacity="0.35"/>' +
                     '<path class="ach-anim-smoke" d="M42 20c6 0 12 2 18 8M78 20c-6 0-12 2-18 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+                 '</svg>'
+        },
+		{
+            title: '💥 Убивашка (Killer Bowl)',
+            badge: 'Максимум крепости',
+            desc: 'Чаша с плоским дном и толстыми стенками. Табак прогревается равномерно по всему объёму сразу, отдавая максимум никотина и яркий удар по горлу (ТХ).',
+            tip: 'Подходит для: опытных курильщиков и крепких забивок.',
+            svg: '<svg viewBox="0 0 120 76" width="120" height="76" fill="none">' +
+                    '<path d="M26 18h68v22c0 3-2 5-5 5H31c-3 0-5-2-5-5V18z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+                    '<path d="M52 45h16v22H52V45z" stroke="currentColor" stroke-width="2.2"/>' +
+                    '<path class="ach-anim-pulse" d="M31 27h58v13H31z" fill="currentColor" fill-opacity="0.4"/>' +
+                    '<path class="ach-anim-smoke" d="M44 12v4M60 10v6M76 12v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
                  '</svg>'
         }
     ];
@@ -196,7 +262,7 @@ window.SetupGuideUI = (function () {
         modal.appendChild(head);
 
         const tabsRow = document.createElement('div');
-		tabsRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;';
+        tabsRow.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px;';
 		
         const bodyWrap = document.createElement('div');
         bodyWrap.style.cssText = 'overflow-y:auto;padding-right:2px;display:flex;flex-direction:column;gap:10px;';
@@ -204,6 +270,7 @@ window.SetupGuideUI = (function () {
         const tabs = [
             { id: 'packing', label: '🍂 Забивки' },
             { id: 'bowls', label: '🏺 Чаши' },
+            { id: 'hookahs', label: '💨 Кальяны' },
             { id: 'heatctrl', label: '🛡️ Грелки' },
             { id: 'heat', label: '🔥 Угли' }
         ];
@@ -225,11 +292,13 @@ window.SetupGuideUI = (function () {
             });
 
             bodyWrap.innerHTML = '';
-			const source = activeTab === 'packing'
+            const source = activeTab === 'packing'
                 ? PACKING_CARDS
                 : (activeTab === 'bowls'
                     ? BOWL_CARDS
-                    : (activeTab === 'heatctrl' ? HEAT_CTRL_CARDS : HEAT_CARDS));
+                    : (activeTab === 'hookahs'
+                        ? HOOKAH_CARDS
+                        : (activeTab === 'heatctrl' ? HEAT_CTRL_CARDS : HEAT_CARDS)));
 
             source.forEach(item => {
                 const card = document.createElement('div');
@@ -238,7 +307,7 @@ window.SetupGuideUI = (function () {
                 const top = document.createElement('div');
                 top.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-bottom:8px;';
                 const tEl = document.createElement('strong');
-                tEl.style.cssText = 'font-size:14px;color:#ffffff;line-height:1.25;';
+                tEl.style.cssText = 'font-size:14px;color:#ffffff;line-height:1.25;min-height:2.5em;';
                 tEl.textContent = item.title;
                 const bEl = document.createElement('span');
                 bEl.style.cssText = 'align-self:flex-end;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--accent-soft, rgba(245,158,11,0.16));color:var(--accent, #F59E0B);white-space:nowrap;';

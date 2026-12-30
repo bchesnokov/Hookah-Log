@@ -62,7 +62,10 @@
 
             '<!-- КАЛЬЯНЫ -->' +
             '<section class="card">' +
-                '<h3>💨 Мои кальяны</h3>' +
+                '<div class="flex items-center justify-between mb-2">' +
+					'<h3 style="margin:0;">💨 Мои кальяны</h3>' +
+					'<button type="button" id="garage-guide-hookahs" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700;">❓ Шпаргалка</button>' +
+				'</div>' +
                 '<div class="flex gap-2 mb-2">' +
                     '<input type="text" id="hk-name" placeholder="Модель (например, Alpha X)" class="flex-1">' +
                 '</div>' +
@@ -83,7 +86,10 @@
 
             '<!-- ЧАШИ -->' +
             '<section class="card">' +
-                '<h3>🏺 Мои чаши</h3>' +
+				'<div class="flex items-center justify-between mb-2">' +
+					'<h3 style="margin:0;">🏺 Мои чаши</h3>' +
+					'<button type="button" id="garage-guide-bowls" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 10px;border-radius:10px;font-size:11px;font-weight:700;">❓ Шпаргалка</button>' +
+				'</div>' +
                 '<div class="flex gap-2 mb-2">' +
                     '<input type="text" id="bw-name" placeholder="Название (например, Облако М)" class="flex-1">' +
                 '</div>' +
@@ -177,6 +183,7 @@
             const db = window.StorageAPI.load();
             const hkList = document.getElementById('garage-hookahs-list');
             const bwList = document.getElementById('garage-bowls-list');
+			const esc = window.UI ? window.UI.esc : (s => String(s || ''));
 
             if (!db.garage.hookahs || db.garage.hookahs.length === 0) {
                 hkList.innerHTML = '<div style="font-size:13px;color:#64748b;text-align:center;padding:8px;">Кальянов пока нет</div>';
@@ -184,7 +191,7 @@
                 hkList.innerHTML = db.garage.hookahs.map(h =>
                     '<div class="flex items-center justify-between" style="padding:8px 0;border-top:1px solid #1e293b;">' +
                         '<div>' +
-                            '<div style="font-size:14px;font-weight:700;color:#f8fafc;">' + h.name + '</div>' +
+                            '<div style="font-size:14px;font-weight:700;color:#f8fafc;">' + esc(h.name) + '</div>' +
                             '<div style="font-size:12px;color:#94a3b8;">' + h.height + ' • ' + h.draw + ' тяга</div>' +
                         '</div>' +
                         '<button type="button" class="del-hk-btn" data-id="' + h.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:5px 9px;font-size:12px;">✕</button>' +
@@ -198,7 +205,7 @@
                 bwList.innerHTML = db.garage.bowls.map(b =>
                     '<div class="flex items-center justify-between" style="padding:8px 0;border-top:1px solid #1e293b;">' +
                         '<div>' +
-                            '<div style="font-size:14px;font-weight:700;color:#f8fafc;">' + b.name + '</div>' +
+                            '<div style="font-size:14px;font-weight:700;color:#f8fafc;">' + esc(b.name) + '</div>' +
                             '<div style="font-size:12px;color:#94a3b8;">' + b.type + ' • ' + b.material + '</div>' +
                         '</div>' +
                         '<button type="button" class="del-bw-btn" data-id="' + b.id + '" style="background:rgba(127,29,29,0.4);color:#fca5a5;padding:5px 9px;font-size:12px;">✕</button>' +
@@ -256,6 +263,15 @@
             window.UI.toast('Чаша добавлена в гараж');
             renderLists();
         });
+
+		const gHookahBtn = document.getElementById('garage-guide-hookahs');
+		if (gHookahBtn && window.SetupGuideUI) {
+			gHookahBtn.addEventListener('click', () => window.SetupGuideUI.open('hookahs'));
+		}
+		const gBowlBtn = document.getElementById('garage-guide-bowls');
+		if (gBowlBtn && window.SetupGuideUI) {
+			gBowlBtn.addEventListener('click', () => window.SetupGuideUI.open('bowls'));
+		}
 
         renderLists();
     };
