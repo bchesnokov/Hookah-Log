@@ -223,26 +223,121 @@ window.AchievementsUI = (function () {
         targetEl.appendChild(card);
     }
 
+    function playCelebrationSound() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+                gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.45);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.11);
+                osc.stop(now + idx * 0.11 + 0.5);
+            });
+        } catch (e) {}
+    }
+
+    function showUnlockCelebration(ach) {
+        const old = document.getElementById('ach-celebration-modal');
+        if (old) old.remove();
+
+        playCelebrationSound();
+        if (window.UI && window.UI.vibrate) window.UI.vibrate([80, 50, 140]);
+
+        const overlay = document.createElement('div');
+        overlay.id = 'ach-celebration-modal';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.9);backdrop-filter:blur(6px);z-index:10080;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+        const card = document.createElement('div');
+        card.className = 'ach-unlock-card';
+        card.style.cssText = 'position:relative;background:#0f172a;border:2px solid var(--accent, #F59E0B);border-radius:26px;padding:28px 22px;width:100%;max-width:340px;text-align:center;box-shadow:0 0 50px var(--accent-soft, rgba(245,158,11,0.35));overflow:hidden;';
+
+        const badgeWrap = document.createElement('div');
+        badgeWrap.style.cssText = 'position:relative;width:144px;height:144px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;';
+
+        // Сияющее вращающееся кольцо позади медали
+        const halo = document.createElement('div');
+        halo.className = 'ach-halo-ring';
+        halo.style.cssText = 'position:absolute;inset:4px;border-radius:50%;border:2px dashed var(--accent, #F59E0B);opacity:0.45;';
+        badgeWrap.appendChild(halo);
+
+        // 16 разлетающихся искр салюта
+        for (let i = 0; i < 16; i++) {
+            const angle = (Math.PI * 2 * i) / 16;
+            const dist = 68 + (i % 3) * 18;
+            const spark = document.createElement('span');
+            spark.className = 'ach-spark';
+            spark.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+            spark.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+            spark.style.animationDelay = ((i % 4) * 0.05) + 's';
+            badgeWrap.appendChild(spark);
+        }
+
+        const iconBox = document.createElement('div');
+        iconBox.style.cssText = 'position:relative;z-index:2;width:124px;height:124px;color:var(--accent, #F59E0B);filter:drop-shadow(0 0 20px var(--accent-soft, rgba(245,158,11,0.5)));';
+        iconBox.innerHTML = ach.svg;
+        badgeWrap.appendChild(iconBox);
+
+        const tag = document.createElement('div');
+        tag.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.5px;background:var(--accent-soft, rgba(245,158,11,0.2));color:var(--accent, #F59E0B);margin-bottom:8px;';
+        tag.textContent = '🎉 НОВАЯ НАГРАДА!';
+
+        const h3 = document.createElement('h3');
+        h3.style.cssText = 'margin:0 0 6px;font-size:22px;color:#ffffff;';
+        h3.textContent = ach.title;
+
+        const desc = document.createElement('p');
+        desc.style.cssText = 'margin:0 0 18px;font-size:13px;color:#cbd5e1;line-height:1.45;';
+        desc.textContent = ach.desc;
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'w-full';
+        okBtn.style.cssText = 'background:var(--accent, #F59E0B);color:#0B0F19;font-weight:800;padding:12px;border-radius:14px;font-size:14px;';
+        okBtn.textContent = '🔥 Забрать награду';
+        okBtn.addEventListener('click', () => overlay.remove());
+
+        card.appendChild(badgeWrap);
+        card.appendChild(tag);
+        card.appendChild(h3);
+        card.appendChild(desc);
+        card.appendChild(okBtn);
+        overlay.appendChild(card);
+
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+        document.body.appendChild(overlay);
+    }
+
     function checkNewUnlocks(extra) {
         let seen = [];
         try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch (e) {}
         const items = getProgress(extra);
+        let newlyUnlocked = null;
         let changed = false;
 
         items.forEach(ach => {
             if (ach.unlocked && !seen.includes(ach.id)) {
                 seen.push(ach.id);
                 changed = true;
-                if (window.UI && window.UI.toast) {
-                    window.UI.toast('🏆 Новое достижение: «' + ach.title + '»!');
-                }
+                newlyUnlocked = ach;
             }
         });
 
         if (changed) {
             localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+            if (newlyUnlocked) {
+                showUnlockCelebration(newlyUnlocked);
+            }
         }
     }
 
-    return { getProgress, openBadgeModal, renderShowcase, checkNewUnlocks };
+    return { getProgress, openBadgeModal, renderShowcase, checkNewUnlocks, showUnlockCelebration };
 })();

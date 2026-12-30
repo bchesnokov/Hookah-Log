@@ -472,3 +472,41 @@ nav .tab.active {
 .ach-anim-pulse { animation: ach-pulse 1.8s ease-in-out infinite; }
 .ach-anim-spin { animation: ach-spin-slow 8s linear infinite; }
 .ach-anim-smoke { animation: ach-smoke-rise 2.2s ease-out infinite; }
+
+/* === ПАРАДНАЯ АНИМАЦИЯ НОВОЙ АЧИВКИ === */
+@keyframes ach-unlock-pop {
+    0% { transform: scale(0.35) rotate(-12deg); opacity: 0; }
+    65% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes ach-spark-burst {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+@keyframes ach-halo-spin {
+    0% { transform: rotate(0deg) scale(0.95); }
+    50% { transform: rotate(180deg) scale(1.06); }
+    100% { transform: rotate(360deg) scale(0.95); }
+}
+
+.ach-unlock-card {
+    animation: ach-unlock-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ach-halo-ring {
+    animation: ach-halo-spin 7s linear infinite;
+}
+
+.ach-spark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent, #F59E0B);
+    box-shadow: 0 0 8px var(--accent, #F59E0B);
+    animation: ach-spark-burst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
