@@ -43,14 +43,49 @@ window.renderVenueTab = function (container) {
 
         const listEl = document.getElementById('v-tables-list');
         const inboxEl = document.getElementById('v-qr-inbox');
+        let knownOrderIds = null;
+
+        function playQrBell() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                [784, 1046.5].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+                    gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.18 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.18);
+                    osc.stop(now + idx * 0.18 + 0.5);
+                });
+            } catch (e) {}
+        }
 
         async function loadQrInbox() {
             if (!window.CloudAPI || !window.CloudAPI.getSession()) return;
             const orders = await window.CloudAPI.fetchQrOrders().catch(() => []);
             if (!orders || orders.length === 0) {
+                knownOrderIds = new Set();
                 inboxEl.innerHTML = '';
                 return;
             }
+
+            const currentIds = new Set(orders.map(o => String(o.id)));
+            if (knownOrderIds !== null) {
+                const hasNew = orders.some(o => !knownOrderIds.has(String(o.id)));
+                if (hasNew) {
+                    playQrBell();
+                    if (window.UI && window.UI.vibrate) window.UI.vibrate([100, 60, 120]);
+                    if (window.UI && window.UI.toast) window.UI.toast('📲 Новый заказ с QR-меню!');
+                }
+            }
+            knownOrderIds = currentIds;
             inboxEl.innerHTML =
                 '<section class="card" style="border-color:#38bdf8;background:rgba(14,116,144,0.18);">' +
                     '<h3 style="color:#38bdf8;">📲 Заказы и отзывы с QR-меню (' + orders.length + ')</h3>' +
@@ -223,11 +258,22 @@ window.renderVenueTab = function (container) {
             listEl.innerHTML = db.tables.map(t => {
                 const isBusy = t.status === 'busy';
                 let timerHtml = '<span style="font-size:11px;color:#10b981;background:rgba(16,185,129,0.15);padding:3px 8px;border-radius:8px;font-weight:700;">● Свободен</span>';
-                if (isBusy && t.coalResetAt) {
-                    const leftMin = 20 - Math.floor((now - t.coalResetAt) / 60000);
+                let liveHookahIcon = '';
+
+                if (isBusy) {
+                    const leftMin = t.coalResetAt ? (20 - Math.floor((now - t.coalResetAt) / 60000)) : 20;
+                    const stateColor = leftMin <= 0 ? '#ef4444' : (leftMin <= 6 ? '#f59e0b' : '#10b981');
+                    const animClass = leftMin <= 0 ? 'ach-anim-pulse' : 'ach-anim-smoke';
+
+                    liveHookahIcon =
+                        '<svg viewBox="0 0 32 32" width="24" height="24" fill="none" style="color:' + stateColor + ';flex-shrink:0;">' +
+                            '<path class="' + animClass + '" d="M13 6c0-2.5 3-2.5 3-5M19 7c0-2.5 3-2.5 3-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+                            '<path d="M12 9h8l-1.5 4h-5L12 9zM15 13h2v6h-2v-6zM11 19h10l2 9H9l2-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+                        '</svg>';
+
                     timerHtml = leftMin <= 0
-                        ? '<span style="background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;">🔥 Сменить угли!</span>'
-                        : '<span style="background:#1e293b;color:#38bdf8;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;">⏳ Угли: ' + leftMin + ' мин</span>';
+                        ? '<span class="ach-anim-pulse" style="background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;">🔥 Сменить угли!</span>'
+                        : '<span style="background:#1e293b;color:' + stateColor + ';border:1px solid ' + stateColor + ';font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;">⏳ ' + leftMin + ' мин</span>';
                 }
 
                 const busyBody = isBusy
@@ -246,9 +292,9 @@ window.renderVenueTab = function (container) {
                     : '<button type="button" class="t-occupy-btn w-full" data-id="' + t.id + '" style="margin-top:8px;background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:8px;font-size:13px;">▶ Посадить гостей</button>';
 
                 return (
-                    '<article class="card" style="' + (isBusy ? 'border-color:rgba(245,158,11,0.45);' : '') + '">' +
+                    '<article class="card" style="' + (isBusy ? 'border-color:var(--accent, #F59E0B);' : '') + '">' +
                         '<div class="flex items-center justify-between">' +
-                            '<div class="flex items-center gap-2"><strong style="font-size:16px;color:#ffffff;">' + esc(t.name) + '</strong>' + timerHtml + '</div>' +
+                            '<div class="flex items-center gap-2">' + liveHookahIcon + '<strong style="font-size:16px;color:#ffffff;">' + esc(t.name) + '</strong>' + timerHtml + '</div>' +
                             '<div class="flex items-center gap-1">' +
                                 '<button type="button" class="t-qr-btn" data-name="' + esc(t.name) + '" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:4px 8px;font-size:11px;font-weight:700;border-radius:8px;">QR</button>' +
                                 '<button type="button" class="t-edit-btn" data-id="' + t.id + '" style="background:#1e293b;color:#94a3b8;padding:4px 8px;font-size:12px;border-radius:8px;">✎</button>' +
@@ -277,7 +323,7 @@ window.renderVenueTab = function (container) {
                           '<div style="max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
                           recent.map((j, idx) => {
                               const title = (j.mix || []).map(m => m.brand + ' ' + m.taste + ' (' + m.percent + '%)').join(' + ');
-                              return '<button type="button" class="occ-pick-mix" data-idx="' + idx + '" style="background:#0B0F19;color:#f8fafc;border:1px solid #334155;padding:8px 10px;border-radius:10px;font-size:12px;text-align:left;line-height:1.35;">💨 ' + title + '</button>';
+                              return '<button type="button" class="occ-pick-mix" data-idx="' + idx + '" style="background:#0B0F19;color:#f8fafc;border:1px solid #334155;padding:8px 10px;border-radius:10px;font-size:12px;text-align:left;line-height:1.35;">💨 ' + esc(title) + '</button>';
                           }).join('') +
                           '</div>'
                         : '';
@@ -390,9 +436,9 @@ window.renderVenueTab = function (container) {
                 '<div class="flex items-center justify-between" style="padding:10px 0;border-bottom:1px solid #1e293b;">' +
                     '<div style="min-width:0;padding-right:8px;">' +
                         '<div style="font-size:15px;font-weight:700;color:' + (m.active ? '#F59E0B' : '#f8fafc') + ';">' +
-                            m.name + (m.active ? ' ★' : '') +
+                            esc(m.name) + (m.active ? ' ★' : '') +
                         '</div>' +
-                        '<div style="font-size:12px;color:#94a3b8;">' + (m.note || 'Кальянщик') + ' • Забито: <strong style="color:#e2e8f0;">' + todayCount + '</strong></div>' +
+                        '<div style="font-size:12px;color:#94a3b8;">' + esc(m.note || 'Кальянщик') + ' • Забито: <strong style="color:#e2e8f0;">' + todayCount + '</strong></div>' +
                     '</div>' +
                     '<div class="flex items-center gap-1 shrink-0">' +
                         (!m.active ? '<button type="button" class="m-active-btn" data-id="' + m.id + '" style="background:#1e293b;color:#F59E0B;border:1px solid rgba(245,158,11,0.35);padding:5px 8px;font-size:11px;border-radius:8px;">На смену</button>' : '') +
